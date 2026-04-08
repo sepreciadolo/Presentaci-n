@@ -13,17 +13,40 @@ export const htmlDeckSlides: DeckSlide[] = [
             "Criterio",
             "Verificación"
         ],
-        "author": "Sebastian Preciado L?pez-Neurolog?a Cl?nica",
+        "author": "Sebastian Preciado López-Neurología Clínica",
         "image": "cover_ai_medicine.png",
+        "notes": ""
+    },
+    {
+        "id": "s01b",
+        "type": "demo",
+        "theme": "theme-open",
+        "section": "Apertura",
+        "title": "Scrollytelling: vía visual y flujo de IA",
+        "subtitle": "Controla el avance con scroll o slider para explicar procesos complejos en vivo.",
+        "blocks": [
+            {
+                "label": "Retina a corteza",
+                "text": "La señal se traza paso a paso hasta el lóbulo occipital."
+            },
+            {
+                "label": "Input a output",
+                "text": "El mismo patrón explica cómo fluye información en un modelo."
+            },
+            {
+                "label": "Ritmo humano",
+                "text": "El expositor controla velocidad y foco según la audiencia."
+            }
+        ],
         "notes": ""
     },
     {
         "id": "s02",
         "type": "split",
         "theme": "theme-open",
-        "section": "Introducción",
-        "title": "La discusión ya cambió",
-        "subtitle": "La pregunta practica hoy: como usarla con criterio.",
+        "section": "Apertura",
+        "title": "La discusión clínica ya cambió",
+        "subtitle": "Usar IA con método > usar IA sin criterio.",
         "bullets": [
             "La IA ya está en tareas académicas y de estudio.",
             "Puede acelerar síntesis, organización y producción.",
@@ -39,50 +62,10 @@ export const htmlDeckSlides: DeckSlide[] = [
                 "text": "Usar IA sin objetivo explicito produce texto elegante pero poco util."
             },
             {
-                "title": "Decision practica",
+                "title": "Decisión práctica",
                 "text": "Definir tarea y formato antes de abrir la herramienta."
             }
         ]
-    },
-    {
-        "id": "s03",
-        "type": "triad",
-        "theme": "theme-open",
-        "section": "Contexto",
-        "title": "¿Por qué importa hoy en medicina?",
-        "subtitle": "Información creciente, tiempo limitado, complejidad alta.",
-        "items": [
-            {
-                "n": "1",
-                "c": "#3b82f6",
-                "t": "Escala de información",
-                "d": "Historias, imágenes y laboratorio superan la revisión lineal."
-            },
-            {
-                "n": "2",
-                "c": "#10b981",
-                "t": "Tareas repetitivas",
-                "d": "Hay tareas cognitivas susceptibles de automatización parcial."
-            },
-            {
-                "n": "3",
-                "c": "#f59e0b",
-                "t": "Variabilidad humana",
-                "d": "La IA puede aportar consistencia con verificación."
-            }
-        ],
-        "insight": "La IA no reemplaza la experiencia médica; puede ampliar la capacidad de procesar información útil.",
-        "notes": ""
-    },
-    {
-        "id": "s04",
-        "type": "quote",
-        "theme": "theme-open",
-        "section": "Frase guía",
-        "title": "Usar IA mejor > usar IA mas",
-        "subtitle": "Metodo, contexto y verificacion cambian el resultado.",
-        "caption": "Una herramienta sin método puede deformar más de lo que acelera.",
-        "notes": ""
     },
     {
         "id": "s04b",
@@ -90,43 +73,43 @@ export const htmlDeckSlides: DeckSlide[] = [
         "theme": "theme-base",
         "section": "Fundamentos",
         "title": "Glosario y términos clave",
-        "subtitle": "Conceptos base para entender cómo funciona un LLM en la práctica.",
+        "subtitle": "Conceptos base para usar LLMs con criterio clínico.",
         "cards6": [
             {
                 "icon": "🧩",
                 "color": "#2563eb",
                 "title": "Aplicación vs modelo",
-                "text": "ChatGPT/Copilot/Claude web son interfaz; el modelo es el motor que realiza el procesamiento."
+                "text": "La app es la puerta; el modelo es el motor."
             },
             {
                 "icon": "🔤",
                 "color": "#0f9f74",
                 "title": "Tokens y predicción",
-                "text": "No memorizan hechos como base única: predicen el siguiente token según patrones de lenguaje."
+                "text": "Predice el siguiente token según patrones de lenguaje."
             },
             {
                 "icon": "⚙️",
                 "color": "#f59e0b",
                 "title": "Parámetros",
-                "text": "Definen capacidad del modelo; más parámetros suelen capturar patrones más complejos."
+                "text": "Más parámetros, más capacidad para patrones complejos."
             },
             {
                 "icon": "🧠",
                 "color": "#7c3aed",
                 "title": "Ventana de contexto",
-                "text": "Es la memoria de corto plazo durante la conversación: más ventana, menos olvido reciente."
+                "text": "Memoria de trabajo de la conversación actual."
             },
             {
                 "icon": "🧮",
                 "color": "#db2777",
-                "title": "Modelos de razonamiento",
-                "text": "“Piensan” antes de responder; son más lentos, pero mejores en lógica y tareas multietapa."
+                "title": "Razonamiento",
+                "text": "Más lento, pero mejor en lógica y tareas multietapa."
             },
             {
                 "icon": "🎛️",
                 "color": "#0891b2",
                 "title": "Multimodal",
-                "text": "Procesan múltiples formatos: texto, código, imagen, voz y otros insumos."
+                "text": "Puede procesar texto, código, imagen y voz."
             }
         ],
         "notes": ""
@@ -154,9 +137,78 @@ export const htmlDeckSlides: DeckSlide[] = [
             },
             {
                 "title": "Control minimo",
-                "text": "En temas clinicos, corroborar en guia o paper original."
+                "text": "En temas clínicos, corroborar en guía o paper original."
             }
         ]
+    },
+    {
+        "id": "s08b",
+        "type": "demo",
+        "theme": "theme-base",
+        "section": "Fundamentos",
+        "title": "Perceptrón y capas de una red neuronal (3D)",
+        "subtitle": "Interacción real: rota con el mouse y avanza capas con la flecha derecha.",
+        "blocks": [
+            {
+                "label": "Entrada",
+                "text": "Variables clínicas iniciales (síntomas, tiempo, contexto)."
+            },
+            {
+                "label": "Capas ocultas",
+                "text": "Combinan patrones y pesos para extraer señales útiles."
+            },
+            {
+                "label": "Salida",
+                "text": "Probabilidad o clase final que luego debe validarse."
+            }
+        ],
+        "notes": ""
+    },
+    {
+        "id": "s08c",
+        "type": "demo",
+        "theme": "theme-arch",
+        "section": "Fundamentos",
+        "title": "Flujo Transformer: drag and drop en vivo",
+        "subtitle": "Arrastra bloques para ordenar el pipeline y visualizar conexiones correctas.",
+        "blocks": [
+            {
+                "label": "Objetivo",
+                "text": "Explicar arquitectura sin diagramas rígidos tipo PowerPoint."
+            },
+            {
+                "label": "Interacción",
+                "text": "La audiencia puede participar en el orden del flujo."
+            },
+            {
+                "label": "Feedback",
+                "text": "El sistema marca conexiones correctas e incorrectas en tiempo real."
+            }
+        ],
+        "notes": ""
+    },
+    {
+        "id": "s08d",
+        "type": "demo",
+        "theme": "theme-arch",
+        "section": "Fundamentos",
+        "title": "Grafo de red: activación visible por pesos",
+        "subtitle": "Ajusta señal y umbral para ver cómo cambia la ruta activa entre capas.",
+        "blocks": [
+            {
+                "label": "Nodos vivos",
+                "text": "Cada nodo refleja su nivel de activación en tiempo real."
+            },
+            {
+                "label": "Conexiones activas",
+                "text": "Los enlaces iluminados representan el flujo dominante."
+            },
+            {
+                "label": "Lectura clínica",
+                "text": "Útil para explicar incertidumbre y dependencia del contexto."
+            }
+        ],
+        "notes": ""
     },
     {
         "id": "s04c",
@@ -252,6 +304,55 @@ export const htmlDeckSlides: DeckSlide[] = [
             {
                 "title": "Google",
                 "text": "Sinergia fuerte con Gmail, Docs, Sheets y Maps."
+            }
+        ],
+        "notes": ""
+    },
+    {
+        "id": "s04d2",
+        "type": "demo",
+        "theme": "theme-base",
+        "section": "Fundamentos",
+        "title": "Comparador interactivo de modelos",
+        "subtitle": "Elegir modelo por tarea y prioridad es mejor que elegir por moda.",
+        "logos": [
+            {
+                "src": "openai.png",
+                "label": "OpenAI"
+            },
+            {
+                "src": "google.png",
+                "label": "Google"
+            },
+            {
+                "src": "anthropic.png",
+                "label": "Anthropic"
+            },
+            {
+                "src": "xai.png",
+                "label": "xAI"
+            },
+            {
+                "src": "perplexity.png",
+                "label": "Perplexity"
+            },
+            {
+                "src": "deepseek.png",
+                "label": "DeepSeek"
+            }
+        ],
+        "blocks": [
+            {
+                "label": "Input",
+                "text": "Selecciona tarea, prioridad y contexto clínico/docente."
+            },
+            {
+                "label": "Proceso",
+                "text": "El comparador pondera desempeño por dimensiones clave."
+            },
+            {
+                "label": "Output",
+                "text": "Top 3 recomendado + justificación contextual en vivo."
             }
         ],
         "notes": ""
@@ -367,134 +468,6 @@ export const htmlDeckSlides: DeckSlide[] = [
         "notes": ""
     },
     {
-        "id": "s04g",
-        "type": "split",
-        "theme": "theme-tools",
-        "section": "Fundamentos",
-        "title": "El agregador: Perplexity",
-        "subtitle": "Buscar, citar y comparar modelos desde una sola interfaz.",
-        "logos": [
-            {
-                "src": "perplexity.png",
-                "label": "Perplexity"
-            },
-            {
-                "src": "gpt.png",
-                "label": "GPT"
-            },
-            {
-                "src": "claude.png",
-                "label": "Claude"
-            },
-            {
-                "src": "gemini.png",
-                "label": "Gemini"
-            },
-            {
-                "src": "grok.png",
-                "label": "Grok"
-            },
-            {
-                "src": "kimi.png",
-                "label": "Kimi"
-            }
-        ],
-        "bullets": [
-            "Con Sonar, busca en web en vivo y responde con citas claras.",
-            "Disminuye respuestas “inventadas” al exponer fuentes rastreables.",
-            "Funciona como paquete todo en uno para probar modelos rivales.",
-            "Muy útil para investigación y comparación rápida de hipótesis."
-        ],
-        "panelTitle": "Valor práctico",
-        "panelText": "Una suscripción, múltiples modelos y trazabilidad de fuentes en el mismo flujo.",
-        "support": [
-            {
-                "title": "Investigación",
-                "text": "Ideal para mapa inicial de evidencia y lectura guiada."
-            },
-            {
-                "title": "Limitación",
-                "text": "No reemplaza lectura crítica de papers originales."
-            }
-        ],
-        "notes": ""
-    },
-    {
-        "id": "s04h",
-        "type": "table",
-        "theme": "theme-base",
-        "section": "Fundamentos",
-        "title": "Generación multimedia",
-        "subtitle": "Imagen, video y audio con herramientas especializadas por canal.",
-        "logos": [
-            {
-                "src": "midjourney.png",
-                "label": "Midjourney"
-            },
-            {
-                "src": "dall-e-3.png",
-                "label": "DALL-E 3"
-            },
-            {
-                "src": "flux.png",
-                "label": "Flux"
-            },
-            {
-                "src": "stable-diffusion.png",
-                "label": "Stable Diffusion 3.5"
-            },
-            {
-                "src": "sora-2.png",
-                "label": "Sora 2"
-            },
-            {
-                "src": "runway-gen-4-5.png",
-                "label": "Runway Gen 4.5"
-            },
-            {
-                "src": "kling-2-6.png",
-                "label": "Kling 2.6"
-            },
-            {
-                "src": "suno.png",
-                "label": "Suno"
-            },
-            {
-                "src": "udio.png",
-                "label": "Udio"
-            },
-            {
-                "src": "universal-music-group.png",
-                "label": "UMG"
-            }
-        ],
-        "headers": [
-            "Canal",
-            "Modelos",
-            "Ventaja principal"
-        ],
-        "rows": [
-            [
-                "Imagen",
-                "Midjourney · DALL-E 3 · Flux · SD 3.5",
-                "Estética, texto en imagen y control fino."
-            ],
-            [
-                "Video",
-                "Sora 2 · Runway Gen 4.5 · Kling 2.6",
-                "Físicas realistas, cámara y velocidad."
-            ],
-            [
-                "Audio/Música",
-                "Suno · Udio (+ UMG)",
-                "Producción rápida y pistas profesionales."
-            ]
-        ],
-        "panelTitle": "Cómo usarlo mejor",
-        "panelText": "No hay una herramienta total: conviene elegir por tipo de salida y criterio de calidad.",
-        "notes": ""
-    },
-    {
         "id": "s04i",
         "type": "split",
         "theme": "theme-arch",
@@ -531,82 +504,6 @@ export const htmlDeckSlides: DeckSlide[] = [
             {
                 "title": "Regla clínica",
                 "text": "Nunca delegar decisiones críticas sin revisión humana."
-            }
-        ],
-        "notes": ""
-    },
-    {
-        "id": "s05",
-        "type": "pipeline",
-        "theme": "theme-base",
-        "section": "Fundamentos",
-        "title": "De reglas explícitas a modelos generativos",
-        "subtitle": "Los enfoques conviven según el problema.",
-        "steps": [
-            {
-                "icon": "📐",
-                "t": "Sistemas de reglas",
-                "s": "Criterios definidos por humanos"
-            },
-            {
-                "icon": "📊",
-                "t": "Machine Learning",
-                "s": "Aprende relaciones en datos"
-            },
-            {
-                "icon": "🧠",
-                "t": "Deep Learning",
-                "s": "Representaciones complejas"
-            },
-            {
-                "icon": "✨",
-                "t": "IA Generativa",
-                "s": "Texto, imagen, código"
-            }
-        ],
-        "bottom": [
-            {
-                "title": "Línea de complejidad",
-                "text": "A mayor complejidad, menor explicabilidad nativa."
-            },
-            {
-                "title": "Coexistencia",
-                "text": "La elección depende de necesidad clínica y contexto."
-            }
-        ],
-        "notes": ""
-    },
-    {
-        "id": "s07",
-        "type": "cards",
-        "theme": "theme-base",
-        "section": "Tipos de aprendizaje",
-        "title": "La tarea define la forma de aprender",
-        "subtitle": "Elegir paradigma según estructura del problema",
-        "cards": [
-            {
-                "icon": "🧾",
-                "color": "#3b82f6",
-                "title": "Supervisado",
-                "text": "Aprende con etiquetas explícitas."
-            },
-            {
-                "icon": "🧩",
-                "color": "#10b981",
-                "title": "No supervisado",
-                "text": "Busca estructura sin etiqueta directa."
-            },
-            {
-                "icon": "🕶️",
-                "color": "#f59e0b",
-                "title": "Auto-supervisado",
-                "text": "Aprende ocultando partes del dato."
-            },
-            {
-                "icon": "✨",
-                "color": "#8b5cf6",
-                "title": "Generativo",
-                "text": "Crea salidas nuevas desde patrones."
             }
         ],
         "notes": ""
@@ -684,34 +581,7 @@ export const htmlDeckSlides: DeckSlide[] = [
             },
             {
                 "title": "Que pedir",
-                "text": "Supuestos, nivel de certeza y puntos que requieren verificacion externa."
-            }
-        ]
-    },
-    {
-        "id": "s10",
-        "type": "split",
-        "theme": "theme-base",
-        "section": "Probabilidad de error",
-        "title": "La probabilidad de error nunca es cero",
-        "subtitle": "Incluso con buen prompt y buen modelo.",
-        "bullets": [
-            "La salida del modelo es probabilística, no determinista.",
-            "Decir “no inventes” solo sesga; no garantiza verdad.",
-            "Una respuesta fluida puede ocultar incertidumbre alta.",
-            "Si el costo del error es alto, exige doble verificación."
-        ],
-        "panelTitle": "Conclusión operativa",
-        "panelText": "La IA puede apoyar razonamiento; no puede reemplazar control epistemológico.",
-        "notes": "",
-        "support": [
-            {
-                "title": "Idea central",
-                "text": "Riesgo cero no existe; se gestiona con controles de calidad."
-            },
-            {
-                "title": "Uso seguro",
-                "text": "Cuando importa mucho la precision, doble verificacion independiente."
+                "text": "Supuestos, nivel de certeza y puntos que requieren verificación externa."
             }
         ]
     },
@@ -749,33 +619,6 @@ export const htmlDeckSlides: DeckSlide[] = [
             }
         ],
         "notes": ""
-    },
-    {
-        "id": "s12",
-        "type": "split",
-        "theme": "theme-tools",
-        "section": "Mapa de herramientas",
-        "title": "Clasificar por función, no por marca",
-        "subtitle": "Qué herramienta usar depende de la tarea.",
-        "bullets": [
-            "LLMs generalistas: estructura e iteración.",
-            "Buscadores IA: exploración bibliográfica inicial.",
-            "Corpus propio: comparación y estudio documental.",
-            "Código: mini apps y automatizaciones."
-        ],
-        "panelTitle": "Regla",
-        "panelText": "La pregunta util es: que herramienta sirve mejor para esta tarea concreta?",
-        "notes": "",
-        "support": [
-            {
-                "title": "Error comun",
-                "text": "Usar una sola herramienta para todo y culpar al modelo."
-            },
-            {
-                "title": "Criterio util",
-                "text": "Separar tareas: explorar, sintetizar, verificar y construir output."
-            }
-        ]
     },
     {
         "id": "s13",
@@ -821,156 +664,28 @@ export const htmlDeckSlides: DeckSlide[] = [
         "notes": ""
     },
     {
-        "id": "s14",
-        "type": "usecase",
-        "theme": "theme-tools",
-        "section": "ChatGPT",
-        "title": "ChatGPT: cuándo lo usaría",
-        "subtitle": "Estructura, iteración y refinamiento de contenido clínico-docente.",
-        "good": [
-            "Obedece bien formatos complejos.",
-            "Excelente para iterar borradores con criterio."
-        ],
-        "bad": [
-            "Puede completar vacíos con seguridad injustificada."
-        ],
-        "cases": [
-            "Diseñar clase de ACV en 10 slides con objetivos claros.",
-            "Convertir guía extensa en tabla de decisión de guardia.",
-            "Transformar paper técnico en handout para R1.",
-            "Generar preguntas tipo examen con nivel progresivo."
-        ],
-        "promptSimple": "Resume esta guía de ACV isquémico para residentes en 10 bullets accionables y 3 errores frecuentes.",
-        "promptPro": "Rol: editor docente en neurología. Audiencia: R1-R3. Tarea: convertir esta guía en tabla con columnas (criterio, acción, contraindicaciones, nivel de evidencia, riesgos). Añade sección “incertidumbres” y “qué verificar en fuente primaria”.",
-        "whenNot": "No para decidir conducta crítica en paciente inestable o para citar evidencia sin revisar fuente.",
-        "notes": ""
-    },
-    {
-        "id": "s15",
-        "type": "usecase",
-        "theme": "theme-tools",
-        "section": "Gemini",
-        "title": "Gemini: cuándo lo usaría",
-        "subtitle": "Multimodalidad útil para trabajo con archivos y prototipos.",
-        "good": [
-            "Integra texto + PDF + imagen en un mismo flujo.",
-            "Útil para prototipado rápido de interfaz."
-        ],
-        "bad": [
-            "En temas complejos puede quedarse superficial."
-        ],
-        "cases": [
-            "Comparar dos consensos en PDF y detectar cambios prácticos.",
-            "Extraer esquema de una figura compleja para clase.",
-            "Prototipo HTML de checklist de guardia.",
-            "Configurar Gem para tarea repetitiva de estudio."
-        ],
-        "promptSimple": "Compara estos dos PDFs de guía y devuelve solo diferencias con impacto en la práctica de urgencias.",
-        "promptPro": "Con estos archivos, crea prototipo HTML de “debilidad aguda en guardia” con campos, árbol de decisión, alertas rojas y bloque explícito de limitaciones (no diagnóstico automático).",
-        "whenNot": "No como única fuente para revisión metodológica o decisiones de alto riesgo.",
-        "notes": ""
-    },
-    {
-        "id": "s16",
-        "type": "usecase",
-        "theme": "theme-tools",
-        "section": "Perplexity",
-        "title": "Perplexity: cuándo lo usaría",
-        "subtitle": "Exploración bibliográfica inicial, no cierre de evidencia.",
-        "good": [
-            "Rastreo rápido de literatura y tendencias.",
-            "Ubica papers semilla y autores clave."
-        ],
-        "bad": [
-            "Síntesis con exceso de confianza si no se audita."
-        ],
-        "cases": [
-            "Arranque de scoping review en 20 minutos.",
-            "Mapa de controversias actuales en IA clínica.",
-            "Identificar journals y grupos líderes por tema.",
-            "Construir lista inicial de términos de búsqueda."
-        ],
-        "promptSimple": "Explora IA en epilepsia refractaria (últimos 5 años) y devuelve 12 papers semilla con pregunta principal.",
-        "promptPro": "Actúa como asistente para scoping review. Entrega: Población-Intervención-Contexto, vacíos de evidencia, sesgos frecuentes y estrategia de búsqueda inicial reproducible. Marca en cada punto el nivel de certeza.",
-        "whenNot": "No para conclusiones finales ni para citar evidencia sin leer estudios originales.",
-        "notes": ""
-    },
-    {
-        "id": "s17",
-        "type": "usecase",
-        "theme": "theme-tools",
-        "section": "NotebookLM",
-        "title": "NotebookLM: cuándo lo usaría",
-        "subtitle": "Máximo valor cuando trabajas sobre corpus propio curado.",
-        "good": [
-            "Excelente para comparar documentos largos.",
-            "Muy útil para estudio sobre apuntes personales."
-        ],
-        "bad": [
-            "Puede extrapolar si el corpus está incompleto."
-        ],
-        "cases": [
-            "Comparar dos guías de ACV y extraer diferencias accionables.",
-            "Generar preguntas por nivel sobre tus apuntes.",
-            "Convertir 4 papers en tabla de decisión de estudio.",
-            "Detectar contradicciones internas entre documentos."
-        ],
-        "promptSimple": "Con este corpus, enumera solo diferencias entre guías en ventana terapéutica e indicaciones.",
-        "promptPro": "Genera 24 preguntas tipo examen (8 básicas, 8 intermedias, 8 avanzadas) con respuesta razonada y cita textual del documento fuente en cada ítem.",
-        "whenNot": "No como fuente única de verdad ni cuando el corpus no está validado.",
-        "notes": ""
-    },
-    {
         "id": "s18",
         "type": "usecase",
         "theme": "theme-tools",
         "section": "Claude y código",
         "title": "Claude y herramientas de código",
-        "subtitle": "Redacción extensa + automatización pequeña de alto valor.",
+        "subtitle": "Redacción larga + automatización pequeña de alto valor.",
         "good": [
-            "Muy sólido en redacción larga y clara.",
-            "Fuerte para construir herramientas locales."
+            "Muy sólido en redacción extensa.",
+            "Fuerte para herramientas locales."
         ],
         "bad": [
-            "Pierde foco si el brief no delimita entregable."
+            "Pierde foco si el brief es ambiguo."
         ],
         "cases": [
-            "Crear handout docente con estilo homogéneo.",
+            "Handout docente con estilo homogéneo.",
             "Mini app de diferencial neurológico en HTML.",
-            "Script para convertir apuntes en banco de preguntas.",
-            "Plantilla de revisión metodológica semiautomática."
+            "Script para banco de preguntas desde apuntes."
         ],
         "promptSimple": "Redacta un handout de 1 página sobre status epiléptico: definición, algoritmo inicial y errores frecuentes.",
-        "promptPro": "Construye una mini app local (HTML/CSS/JS) para diferencial de debilidad aguda. Entradas: tiempo de inicio, focalidad, banderas rojas. Salida: checklist priorizada + advertencias + bloque “no sustituye evaluación clínica”.",
-        "whenNot": "No si no están definidos input, output, restricciones y criterios de calidad.",
+        "promptPro": "Construye una mini app local (HTML/CSS/JS) para diferencial de debilidad aguda con inputs clínicos, checklist priorizada, advertencias y bloque “no sustituye evaluación clínica”.",
+        "whenNot": "No usar si no están definidos input, output, restricciones y criterio de calidad.",
         "notes": ""
-    },
-    {
-        "id": "s19",
-        "type": "split",
-        "theme": "theme-tools",
-        "section": "Agentes",
-        "title": "Agentes: qué sí son",
-        "subtitle": "Diseno de trabajo por pasos y entregables claros.",
-        "bullets": [
-            "Dividir tareas complejas en subtareas claras.",
-            "Pueden vivir como plantilla, GPT/Gem o flujo API.",
-            "Roles útiles: arquitecto de prompts, revisor metodológico, generador de preguntas.",
-            "Resultado: más trazabilidad y menos ruido."
-        ],
-        "panelTitle": "Definición útil",
-        "panelText": "Agentificar = organizar secuencia de trabajo con objetivos y salidas claras.",
-        "notes": "",
-        "support": [
-            {
-                "title": "Entrada",
-                "text": "Pregunta delimitada, fuentes y criterio de calidad."
-            },
-            {
-                "title": "Salida",
-                "text": "Producto util: tabla, checklist, preguntas o guion docente."
-            }
-        ]
     },
     {
         "id": "s20",
@@ -978,7 +693,7 @@ export const htmlDeckSlides: DeckSlide[] = [
         "theme": "theme-med",
         "section": "Aplicación médica",
         "title": "Dónde sí aporta valor (casos concretos)",
-        "subtitle": "Productividad cognitiva con control humano",
+        "subtitle": "Productividad cognitiva con control humano.",
         "cards6": [
             {
                 "icon": "🧠",
@@ -1020,149 +735,6 @@ export const htmlDeckSlides: DeckSlide[] = [
         "notes": ""
     },
     {
-        "id": "s21",
-        "type": "pipeline",
-        "theme": "theme-med",
-        "section": "Modelos de imagen",
-        "title": "Cómo procesan imágenes (versión útil)",
-        "subtitle": "Resumen breve para esta charla, sin desviar foco.",
-        "steps": [
-            {
-                "icon": "🖼️",
-                "t": "Imagen",
-                "s": "Dato bruto"
-            },
-            {
-                "icon": "🔎",
-                "t": "Filtros",
-                "s": "Bordes/textura"
-            },
-            {
-                "icon": "🧩",
-                "t": "Rasgos",
-                "s": "Patrones"
-            },
-            {
-                "icon": "🧠",
-                "t": "Predicción",
-                "s": "Probabilidad"
-            },
-            {
-                "icon": "⚠️",
-                "t": "Validación",
-                "s": "Contexto clínico"
-            }
-        ],
-        "bottom": [
-            {
-                "title": "Clave",
-                "text": "Predicción no equivale a diagnóstico."
-            },
-            {
-                "title": "Uso docente",
-                "text": "Ayuda a explicar límites de multimodalidad."
-            }
-        ],
-        "notes": ""
-    },
-    {
-        "id": "s22",
-        "type": "cards",
-        "theme": "theme-med",
-        "section": "Métricas",
-        "title": "Las métricas detrás del algoritmo",
-        "subtitle": "Métrica buena no garantiza utilidad clínica por sí sola.",
-        "cards6": [
-            {
-                "icon": "🎯",
-                "color": "#3b82f6",
-                "title": "Sensibilidad",
-                "text": "¿Qué proporción de enfermos detecta?"
-            },
-            {
-                "icon": "🛡️",
-                "color": "#10b981",
-                "title": "Especificidad",
-                "text": "¿Qué proporción de sanos clasifica bien?"
-            },
-            {
-                "icon": "📈",
-                "color": "#f59e0b",
-                "title": "Valores predictivos",
-                "text": "Dependen de contexto y prevalencia."
-            },
-            {
-                "icon": "🌍",
-                "color": "#8b5cf6",
-                "title": "Validez externa",
-                "text": "¿Funciona también en mi hospital?"
-            },
-            {
-                "icon": "⚖️",
-                "color": "#ec4899",
-                "title": "Calibración",
-                "text": "Probabilidad predicha vs realidad."
-            },
-            {
-                "icon": "🧭",
-                "color": "#2563eb",
-                "title": "Utilidad clínica",
-                "text": "¿Mejora decisiones y flujo real?"
-            }
-        ],
-        "notes": ""
-    },
-    {
-        "id": "s23",
-        "type": "pipeline",
-        "theme": "theme-med",
-        "section": "Implementación",
-        "title": "Rendimiento estadístico vs utilidad clínica",
-        "subtitle": "La integración define el impacto real.",
-        "steps": [
-            {
-                "icon": "🧠",
-                "t": "Modelo",
-                "s": "AUC, sensibilidad"
-            },
-            {
-                "icon": "🖥️",
-                "t": "Interfaz",
-                "s": "¿Se entiende?"
-            },
-            {
-                "icon": "🔄",
-                "t": "Flujo",
-                "s": "¿Interrumpe o ayuda?"
-            },
-            {
-                "icon": "🩺",
-                "t": "Intervención",
-                "s": "¿Cambia conducta?"
-            },
-            {
-                "icon": "✅",
-                "t": "Impacto real",
-                "s": "Tiempo, seguridad, resultados"
-            }
-        ],
-        "bottom": [
-            {
-                "title": "Ejemplo negativo",
-                "text": "AUC alto + mala integración = abandono."
-            },
-            {
-                "title": "Ejemplo positivo",
-                "text": "AUC moderado + buena integración = adopción."
-            },
-            {
-                "title": "Lección clave",
-                "text": "Utilidad clínica depende más de integración que de métrica pura."
-            }
-        ],
-        "notes": ""
-    },
-    {
         "id": "s24",
         "type": "split",
         "theme": "theme-med",
@@ -1185,7 +757,7 @@ export const htmlDeckSlides: DeckSlide[] = [
             },
             {
                 "title": "Uso responsable",
-                "text": "IA como apoyo academico o preanalisis, no como arbitro final."
+                "text": "IA como apoyo académico o preanálisis, no como árbitro final."
             }
         ]
     },
@@ -1194,37 +766,10 @@ export const htmlDeckSlides: DeckSlide[] = [
         "type": "quote",
         "theme": "theme-prompt",
         "section": "Prompting",
-        "title": "Prompting = diseno de tarea",
-        "subtitle": "Convierte una necesidad difusa en un encargo ejecutable y verificable.",
+        "title": "Prompting = diseño de tarea",
+        "subtitle": "Convertir una necesidad difusa en un encargo ejecutable y verificable.",
         "caption": "No se trata de prompts más largos; se trata de tareas mejor diseñadas.",
         "notes": ""
-    },
-    {
-        "id": "s26",
-        "type": "split",
-        "theme": "theme-prompt",
-        "section": "Nivel 1",
-        "title": "Prompting básico",
-        "subtitle": "Salir de la vaguedad.",
-        "bullets": [
-            "Objetivo claro.",
-            "Audiencia definida.",
-            "Formato explícito.",
-            "Límite de extensión."
-        ],
-        "panelTitle": "Regla mínima",
-        "panelText": "Objetivo + contexto + audiencia + formato mejora la calidad de forma inmediata.",
-        "notes": "",
-        "support": [
-            {
-                "title": "Plantilla minima",
-                "text": "Objetivo + audiencia + formato + alcance temporal."
-            },
-            {
-                "title": "Resultado esperado",
-                "text": "Menos ambiguedad y menos retrabajo desde el primer intento."
-            }
-        ]
     },
     {
         "id": "s27",
@@ -1292,33 +837,6 @@ export const htmlDeckSlides: DeckSlide[] = [
         "notes": ""
     },
     {
-        "id": "s29",
-        "type": "split",
-        "theme": "theme-prompt",
-        "section": "Arquitecto de prompts",
-        "title": "Qué hace un arquitecto de prompts",
-        "subtitle": "Meta-trabajo sobre la tarea.",
-        "bullets": [
-            "Toma necesidad vaga y la vuelve instrucción clara.",
-            "Ordena objetivo, contexto, salida y restricciones.",
-            "Reduce ambigüedad y variabilidad.",
-            "Sirve como plantilla reusable."
-        ],
-        "panelTitle": "Resultado",
-        "panelText": "Mayor consistencia del output sin depender del azar.",
-        "notes": "",
-        "support": [
-            {
-                "title": "Uso real",
-                "text": "Estandarizar prompts para sesiones, clubs y material docente."
-            },
-            {
-                "title": "Beneficio",
-                "text": "Salida mas estable entre usuarios y entre corridas."
-            }
-        ]
-    },
-    {
         "id": "s30",
         "type": "split",
         "theme": "theme-arch",
@@ -1344,57 +862,6 @@ export const htmlDeckSlides: DeckSlide[] = [
                 "text": "Mas relevancia clinica y menos texto decorativo."
             }
         ]
-    },
-    {
-        "id": "s30b",
-        "type": "pipeline",
-        "theme": "theme-arch",
-        "section": "Ingeniería de contexto",
-        "title": "Capas del contexto clínico útil",
-        "subtitle": "Diseñar el entorno reduce errores y retrabajo.",
-        "steps": [
-            {
-                "icon": "🎯",
-                "t": "Objetivo",
-                "s": "Qué resolver"
-            },
-            {
-                "icon": "👥",
-                "t": "Audiencia",
-                "s": "Para quién"
-            },
-            {
-                "icon": "📚",
-                "t": "Corpus",
-                "s": "Fuentes válidas"
-            },
-            {
-                "icon": "🧱",
-                "t": "Restricciones",
-                "s": "Qué evitar"
-            },
-            {
-                "icon": "🧾",
-                "t": "Formato",
-                "s": "Tabla/checklist"
-            },
-            {
-                "icon": "✅",
-                "t": "Verificación",
-                "s": "Control humano"
-            }
-        ],
-        "bottom": [
-            {
-                "title": "Resultado",
-                "text": "Salida más útil, situada y trazable."
-            },
-            {
-                "title": "Riesgo si falta",
-                "text": "Sin contexto: respuesta genérica y frágil."
-            }
-        ],
-        "notes": ""
     },
     {
         "id": "s31",
@@ -1481,91 +948,6 @@ export const htmlDeckSlides: DeckSlide[] = [
         "notes": ""
     },
     {
-        "id": "s33",
-        "type": "cards",
-        "theme": "theme-arch",
-        "section": "Tecnologías de interfaz",
-        "title": "HTML, CSS, JavaScript y React",
-        "subtitle": "De texto a herramienta interactiva",
-        "cards": [
-            {
-                "icon": "📄",
-                "color": "#2563eb",
-                "title": "HTML",
-                "text": "Estructura: campos, tablas, bloques."
-            },
-            {
-                "icon": "🎨",
-                "color": "#10b981",
-                "title": "CSS",
-                "text": "Jerarquía visual y legibilidad."
-            },
-            {
-                "icon": "⚡",
-                "color": "#f59e0b",
-                "title": "JavaScript",
-                "text": "Lógica e interacción."
-            },
-            {
-                "icon": "⚛️",
-                "color": "#8b5cf6",
-                "title": "React",
-                "text": "Componentes reutilizables para demos y apps."
-            }
-        ],
-        "notes": ""
-    },
-    {
-        "id": "s34",
-        "type": "demo",
-        "theme": "theme-close",
-        "section": "Demo 1",
-        "title": "Evolución del control epistemológico",
-        "subtitle": "La mejora viene de disenar mejor la tarea.",
-        "blocks": [
-            {
-                "label": "Prompt ingenuo",
-                "text": "“Explícame ACV.”"
-            },
-            {
-                "label": "Prompt estructurado",
-                "text": "“Explícame ACV para residentes, en 8 puntos, con errores frecuentes.”"
-            },
-            {
-                "label": "Prompt con control de incertidumbre",
-                "text": "“Incluye límites de certeza, supuestos y qué debe verificarse.”"
-            }
-        ],
-        "notes": ""
-    },
-    {
-        "id": "s35",
-        "type": "split",
-        "theme": "theme-close",
-        "section": "Demo 1 · punto fino",
-        "title": "“No inventes” no resuelve alucinación",
-        "subtitle": "Solo reduce parcialmente el riesgo.",
-        "bullets": [
-            "El error nunca cae a cero en generación probabilística.",
-            "Reducir ambigüedad y restringir fuentes.",
-            "Pedir incertidumbre explícita.",
-            "Verificar siempre antes de uso clínico/académico."
-        ],
-        "panelTitle": "Recordatorio",
-        "panelText": "Ningún prompt sustituye la verificación.",
-        "notes": "",
-        "support": [
-            {
-                "title": "Mensaje operativo",
-                "text": "\"No inventes\" ayuda poco si la tarea sigue ambigua."
-            },
-            {
-                "title": "Medidas efectivas",
-                "text": "Contexto, fuentes delimitadas, incertidumbre y verificacion final."
-            }
-        ]
-    },
-    {
         "id": "s36",
         "type": "demo",
         "theme": "theme-close",
@@ -1587,87 +969,6 @@ export const htmlDeckSlides: DeckSlide[] = [
             }
         ],
         "notes": ""
-    },
-    {
-        "id": "s37",
-        "type": "demo",
-        "theme": "theme-close",
-        "section": "Demo 3",
-        "title": "Mini agente / arquitecto de prompts",
-        "subtitle": "Formas reales de ejecución.",
-        "blocks": [
-            {
-                "label": "Plantilla",
-                "text": "Prompt reusable local."
-            },
-            {
-                "label": "Frontend sin modelo",
-                "text": "Interfaz que organiza la tarea."
-            },
-            {
-                "label": "GPT/Gem",
-                "text": "Versión empaquetada en plataforma."
-            },
-            {
-                "label": "Con API",
-                "text": "Pipeline conectado a modelo real."
-            }
-        ],
-        "notes": ""
-    },
-    {
-        "id": "s38",
-        "type": "split",
-        "theme": "theme-close",
-        "section": "Workflow",
-        "title": "Flujo real (1/2)",
-        "subtitle": "Definir + elegir + contextualizar",
-        "bullets": [
-            "Definir output final antes de empezar.",
-            "Elegir herramienta por función.",
-            "Cargar contexto mínimo necesario.",
-            "Pedir formato útil desde el inicio."
-        ],
-        "panelTitle": "Diferencia operativa",
-        "panelText": "“Quiero información” y “quiero tabla diferencial usable” producen resultados distintos.",
-        "notes": "",
-        "support": [
-            {
-                "title": "Checklist inicial",
-                "text": "Que producto final necesito exactamente?"
-            },
-            {
-                "title": "Regla de oro",
-                "text": "Si no sabes el output, la IA tampoco lo inferira bien."
-            }
-        ]
-    },
-    {
-        "id": "s39",
-        "type": "split",
-        "theme": "theme-close",
-        "section": "Workflow",
-        "title": "Flujo real (2/2)",
-        "subtitle": "Iterar + verificar + convertir",
-        "bullets": [
-            "No quedarse con la primera salida.",
-            "Refinar por precisión y aplicabilidad.",
-            "Verificar lógica, referencias y límites.",
-            "Convertir en herramienta cognitiva útil."
-        ],
-        "panelTitle": "Responsabilidad",
-        "panelText": "\"Quiero informacion\" y \"quiero tabla diferencial usable\" producen resultados distintos.",
-        "notes": "",
-        "support": [
-            {
-                "title": "Iterar con metodo",
-                "text": "Refinar estructura, precision y aplicabilidad en cada vuelta."
-            },
-            {
-                "title": "Cierre de calidad",
-                "text": "Entregar solo cuando la salida sea utilizable y verificable."
-            }
-        ]
     },
     {
         "id": "s40",
@@ -1768,16 +1069,6 @@ export const htmlDeckSlides: DeckSlide[] = [
         "notes": ""
     },
     {
-        "id": "s42",
-        "type": "quote",
-        "theme": "theme-risk",
-        "section": "Frase crítica",
-        "title": "La IA puede amplificar tu pensamiento",
-        "subtitle": "o atrofiarlo si delegas demasiado.",
-        "caption": "Ningún prompt sustituye la verificación.",
-        "notes": ""
-    },
-    {
         "id": "s43",
         "type": "final",
         "theme": "theme-close",
@@ -1790,16 +1081,16 @@ export const htmlDeckSlides: DeckSlide[] = [
             "Verificar"
         ],
         "image": "final_ai_medicine.png",
-        "small": "La herramienta no reemplaza el criterio; lo amplifica o lo deforma segun como la uses.",
+        "small": "La herramienta no reemplaza el criterio; lo amplifica o lo deforma según cómo la uses.",
         "notes": "",
         "finalCards": [
             {
-                "title": "Aplicacion inmediata",
-                "text": "Manana mismo: elegir 1 tarea repetitiva y redisenarla con contexto + verificacion."
+                "title": "Aplicación inmediata",
+                "text": "Mañana mismo: elegir 1 tarea repetitiva y rediseñarla con contexto + verificación."
             },
             {
                 "title": "Indicador de calidad",
-                "text": "Si ahorra tiempo sin bajar rigor, el flujo esta bien disenado."
+                "text": "Si ahorra tiempo sin bajar rigor, el flujo está bien diseñado."
             }
         ]
     },

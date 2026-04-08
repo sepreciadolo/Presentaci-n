@@ -12,6 +12,7 @@ import type { SlideDefinition } from "./slide-types";
 const BUILD_STEPS_BY_ID: Record<string, number> = {
   s31: 2,
   s36: 2,
+  s08b: 6,
 };
 
 function getBuildSteps(slide: (typeof htmlDeckSlides)[number]) {
@@ -25,9 +26,11 @@ function getBuildSteps(slide: (typeof htmlDeckSlides)[number]) {
 
 export const slides: SlideDefinition[] = htmlDeckSlides.map((slide, index, arr) => ({
   id: index + 1,
+  deckId: slide.id,
   title: slide.title,
   notes: slide.section,
   buildSteps: getBuildSteps(slide),
+  rawSlide: slide,
   Component: function SlideComponent({ buildStep }) {
     return <DeckSlideRenderer slide={slide} index={index} total={arr.length} buildStep={buildStep} />;
   },
@@ -58,3 +61,4 @@ export function DeckLegend() {
 export function DeckSeparator() {
   return <Separator className="bg-[#cdd9ea]" />;
 }
+
