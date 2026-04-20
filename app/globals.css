@@ -148,3 +148,29 @@
     color: #f8f9fa;
   }
 }
+
+.print-mode {
+  background: #ffffff;
+}
+
+@media print {
+  @page {
+    size: landscape;
+    margin: 0.5cm;
+  }
+
+  body {
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+
+  .print-page {
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .print-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}

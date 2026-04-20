@@ -17,6 +17,7 @@ import {
   ShieldAlert,
   Target,
   Users,
+  X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -26,10 +27,8 @@ import type {
   LinkObject as ForceLinkObject,
   NodeObject as ForceNodeObject,
 } from "react-force-graph-2d";
-import ReactFlow, { Background, type Edge, MarkerType, type Node } from "reactflow";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
-import "reactflow/dist/style.css";
 
 import { THEMES } from "@/components/presentation/deck/theme";
 import type { DeckSlide } from "@/components/presentation/deck/types";
@@ -108,6 +107,13 @@ function normalizeTextForMatch(text?: string) {
     .toLowerCase()
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "");
+}
+
+const PROMPTING_BLOCK_IDS = new Set(["s25", "s27", "s28", "s30", "s32"]);
+const NON_SEQUENTIAL_MAP_IDS = new Set(["s04d", "s04e", "s04f", "s04i", "s24"]);
+
+function isPromptingBlockSlide(slide: DeckSlide) {
+  return PROMPTING_BLOCK_IDS.has(slide.id);
 }
 
 function slideWordCount(slide: DeckSlide) {
@@ -231,7 +237,7 @@ function StepReveal({
     <motion.div
       className={className}
       variants={stepContainer}
-      initial="hidden"
+      initial={false}
       animate="show"
     >
       {children}
@@ -244,13 +250,13 @@ function TopBar({ slide, index, total }: DeckFrameProps) {
   return (
     <motion.div variants={item} className="mb-4 flex items-center justify-between">
       <div
-        className="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.09em]"
+        className="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[13px] font-extrabold uppercase tracking-[0.09em]"
         style={{ background: t.soft, borderColor: t.border, color: t.accent }}
       >
         <span className="h-2 w-2 rounded-full" style={{ background: t.accent }} />
         {slide.section}
       </div>
-      <p className="text-sm font-semibold text-[#6a84a9]">
+      <p className="text-[15px] font-semibold text-[#6a84a9]">
         Slide {index + 1}/{total}
       </p>
     </motion.div>
@@ -268,7 +274,7 @@ function SlideShell({
   return (
     <motion.section
       variants={container}
-      initial="hidden"
+      initial={false}
       animate="show"
       className="relative h-full overflow-hidden rounded-[22px] border border-[#d2dbe8] bg-[#f8fafc] shadow-[0_14px_34px_rgba(15,23,42,0.13)]"
     >
@@ -349,12 +355,12 @@ function SidePanel({
       }}
     >
       <h3
-        className={`font-heading font-extrabold leading-tight ${compact ? "text-[20px]" : "text-[22px]"}`}
+        className={`font-heading font-extrabold leading-tight ${compact ? "text-[22px]" : "text-[24px]"}`}
         style={{ color: theme.accent }}
       >
         {title ?? "Clave"}
       </h3>
-      <p className={`mt-1.5 leading-[1.3] text-[#1f3a64] ${compact ? "text-[18px]" : "text-[20px]"}`}>
+      <p className={`mt-1.5 leading-[1.3] text-[#1f3a64] ${compact ? "text-[19px]" : "text-[21px]"}`}>
         {renderEmphasisText(text, theme.accent)}
       </p>
     </motion.div>
@@ -374,6 +380,7 @@ const WORDMARK_LOGO_HINTS = [
   "mistral",
   "moonshot",
   "openai",
+  "ollama",
   "perplexity",
   "qwen",
   "google",
@@ -415,7 +422,7 @@ function LogoStrip({ logos }: { logos?: DeckSlide["logos"] }) {
               unoptimized
               className={`${wordmark ? "h-6 max-w-[132px]" : "h-[22px] w-[22px]"} w-auto object-contain`}
             />
-            {!wordmark ? <span className="text-[12px] font-semibold leading-none text-[#375a84]">{logo.label}</span> : null}
+            {!wordmark ? <span className="text-[13px] font-semibold leading-none text-[#375a84]">{logo.label}</span> : null}
           </span>
         );
       })}
@@ -456,24 +463,52 @@ const PREDICTION_PROMPT_VARIANTS: PromptVariant[] = [
   {
     id: "v2",
     label: "Iteración 2",
-    text: "Paciente con cefalea persistente y signo focal. La respuesta inicial prudente es",
+    text: "Paciente con cefalea holocraneana de alta intensidad, súbita y parálisis de la boca, no de la frente. La respuesta inicial prudente al manejo en urgencias es",
   },
   {
     id: "v3",
     label: "Iteración 3",
-    text: "Paciente con cefalea súbita y focalidad neurológica. La respuesta inmediata específica es",
+    text: "Eres una neuróloga experta en un hospital de segundo nivel. Llega femenina 64 años, desviación comisura labial, cefalea en trueno. Dame una serie estructurada de pasos para su atención.",
   },
 ];
 
 const WORD_VECTOR_MAP: Record<string, Partial<PredictionVector>> = {
   cefalea: { urgencia: 0.32, especificidad: 0.24 },
+  holocraneana: { urgencia: 0.24, especificidad: 0.34 },
+  alta: { urgencia: 0.22 },
+  intensidad: { urgencia: 0.5 },
   intensa: { urgencia: 0.68 },
   persistente: { evidencia: 0.33, seguridad: 0.22 },
   subita: { urgencia: 0.84 },
+  parálisis: { urgencia: 0.64, especificidad: 0.44 },
+  paralisis: { urgencia: 0.64, especificidad: 0.44 },
+  boca: { especificidad: 0.26 },
+  frente: { especificidad: 0.58, evidencia: 0.2 },
   deficit: { urgencia: 0.58, especificidad: 0.52 },
+  urgencias: { urgencia: 0.74, seguridad: 0.3 },
+  manejo: { evidencia: 0.36, seguridad: 0.24 },
   signo: { evidencia: 0.28 },
   focal: { especificidad: 0.64 },
   focalidad: { especificidad: 0.74 },
+  neurologo: { especificidad: 0.66, evidencia: 0.3 },
+  neurologa: { especificidad: 0.66, evidencia: 0.3 },
+  neurolgoo: { especificidad: 0.66, evidencia: 0.3 },
+  experto: { evidencia: 0.38, seguridad: 0.24 },
+  experta: { evidencia: 0.38, seguridad: 0.24 },
+  hospital: { seguridad: 0.34 },
+  segundo: { especificidad: 0.12 },
+  nivel: { seguridad: 0.16 },
+  llega: { urgencia: 0.24 },
+  femenina: { especificidad: 0.18 },
+  "64": { evidencia: 0.2, especificidad: 0.14 },
+  desviacion: { especificidad: 0.54 },
+  comisura: { especificidad: 0.52 },
+  labial: { especificidad: 0.43 },
+  trueno: { urgencia: 0.82, especificidad: 0.34 },
+  serie: { evidencia: 0.38 },
+  estructurada: { evidencia: 0.56, seguridad: 0.34, especificidad: 0.46 },
+  pasos: { evidencia: 0.62, seguridad: 0.36 },
+  atencion: { seguridad: 0.4, evidencia: 0.3 },
   neurologica: { especificidad: 0.39 },
   segura: { seguridad: 0.9 },
   prudente: { seguridad: 0.78, evidencia: 0.34 },
@@ -486,29 +521,50 @@ const WORD_VECTOR_MAP: Record<string, Partial<PredictionVector>> = {
 const PREDICTION_CANDIDATE_TOKENS: CandidateToken[] = [
   {
     token: "estabilizar",
-    bias: 0.06,
+    bias: 0.08,
     color: "#d97706",
-    vector: { urgencia: 0.93, seguridad: 0.51, evidencia: 0.29, especificidad: 0.42 },
+    vector: { urgencia: 0.95, seguridad: 0.57, evidencia: 0.27, especificidad: 0.38 },
+  },
+  {
+    token: "tomografía",
+    bias: 0.05,
+    color: "#2563eb",
+    vector: { urgencia: 0.84, seguridad: 0.46, evidencia: 0.67, especificidad: 0.92 },
+  },
+  {
+    token: "secuenciar",
+    bias: 0.04,
+    color: "#7c3aed",
+    vector: { urgencia: 0.58, seguridad: 0.82, evidencia: 0.88, especificidad: 0.84 },
   },
   {
     token: "verificar",
-    bias: 0.04,
-    color: "#2563eb",
-    vector: { urgencia: 0.32, seguridad: 0.64, evidencia: 0.96, especificidad: 0.56 },
-  },
-  {
-    token: "priorizar",
     bias: 0.03,
-    color: "#7c3aed",
-    vector: { urgencia: 0.74, seguridad: 0.48, evidencia: 0.45, especificidad: 0.81 },
-  },
-  {
-    token: "monitorizar",
-    bias: 0.02,
     color: "#0f9f74",
-    vector: { urgencia: 0.41, seguridad: 0.82, evidencia: 0.62, especificidad: 0.38 },
+    vector: { urgencia: 0.34, seguridad: 0.74, evidencia: 0.96, especificidad: 0.58 },
   },
 ];
+
+const VARIANT_CANDIDATE_LOGIT_BONUS: Record<PromptVariant["id"], Record<string, number>> = {
+  v1: {
+    estabilizar: 0.14,
+    verificar: 0.06,
+    tomografía: 0.02,
+    secuenciar: -0.02,
+  },
+  v2: {
+    tomografía: 0.16,
+    estabilizar: 0.08,
+    verificar: 0.03,
+    secuenciar: 0.0,
+  },
+  v3: {
+    secuenciar: 0.18,
+    verificar: 0.08,
+    tomografía: 0.04,
+    estabilizar: -0.03,
+  },
+};
 
 function emptyPredictionVector(): PredictionVector {
   return {
@@ -584,7 +640,13 @@ function TokenPredictionDemo({ accent }: { accent: string }) {
   const embedding = useMemo(() => embedPromptToVector(selectedVariant.text), [selectedVariant.text]);
 
   const rankedCandidates = useMemo(() => {
-    const logits = PREDICTION_CANDIDATE_TOKENS.map((candidate) => dotPredictionVector(embedding.vector, candidate.vector) + candidate.bias);
+    const variantBonus = VARIANT_CANDIDATE_LOGIT_BONUS[selectedVariant.id] ?? {};
+    const logits = PREDICTION_CANDIDATE_TOKENS.map(
+      (candidate) =>
+        dotPredictionVector(embedding.vector, candidate.vector) +
+        candidate.bias +
+        (variantBonus[candidate.token] ?? 0),
+    );
     const probabilities = softmax(logits);
 
     return PREDICTION_CANDIDATE_TOKENS.map((candidate, idx) => ({
@@ -592,11 +654,11 @@ function TokenPredictionDemo({ accent }: { accent: string }) {
       probability: probabilities[idx],
       logit: logits[idx],
     })).sort((a, b) => b.probability - a.probability);
-  }, [embedding.vector]);
+  }, [embedding.vector, selectedVariant.id]);
 
   return (
     <div className="mt-2 rounded-xl border border-[#dbe5f3] bg-[#f8fbff] p-2.5">
-      <p className="text-[11px] font-bold uppercase tracking-[0.08em]" style={{ color: accent }}>
+      <p className="text-[13px] font-bold uppercase tracking-[0.08em]" style={{ color: accent }}>
         Simulación de predicción de token
       </p>
       <div className="mt-1.5 flex flex-wrap gap-1">
@@ -605,7 +667,7 @@ function TokenPredictionDemo({ accent }: { accent: string }) {
             key={variant.id}
             type="button"
             onClick={() => setVariantId(variant.id)}
-            className={`rounded-md border px-2 py-1 text-[10px] font-semibold transition ${
+            className={`rounded-md border px-2 py-1 text-[12px] font-semibold transition ${
               variant.id === selectedVariant.id
                 ? "border-[#95b9ed] bg-white text-[#19477f]"
                 : "border-[#cfddef] bg-[#f2f7ff] text-[#5a7598] hover:bg-[#eaf2ff]"
@@ -616,19 +678,19 @@ function TokenPredictionDemo({ accent }: { accent: string }) {
         ))}
       </div>
 
-      <div className="mt-2 rounded-lg border border-[#d5e3f6] bg-[#0f284e] px-2 py-1.5 font-mono text-[11px] leading-[1.35] text-[#8ec5ff]">
+      <div className="mt-2 rounded-lg border border-[#d5e3f6] bg-[#0f284e] px-2 py-1.5 font-mono text-[14px] leading-[1.35] text-[#8ec5ff]">
         prompt&gt; {selectedVariant.text}
       </div>
 
       <div className="mt-2 grid gap-2 md:grid-cols-2">
         <div className="rounded-lg border border-[#dbe5f3] bg-white p-2">
-          <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#56739a]">Pesos del vector del prompt</p>
+          <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-[#56739a]">Pesos del vector del prompt</p>
           <div className="mt-1.5 space-y-1.5">
             {PREDICTION_VECTOR_KEYS.map((entry) => {
               const value = embedding.vector[entry.key];
               return (
                 <div key={entry.key}>
-                  <div className="mb-0.5 flex items-center justify-between text-[10px] text-[#4f6d95]">
+                  <div className="mb-0.5 flex items-center justify-between text-[13px] text-[#4f6d95]">
                     <span>{entry.label}</span>
                     <span>{Math.round(value * 100)}%</span>
                   </div>
@@ -647,7 +709,7 @@ function TokenPredictionDemo({ accent }: { accent: string }) {
           </div>
           <div className="mt-1.5 flex flex-wrap gap-1">
             {embedding.topTokens.map((token) => (
-              <span key={token.token} className="rounded-full border border-[#d7e3f4] bg-[#f8fbff] px-1.5 py-0.5 text-[10px] text-[#47658b]">
+              <span key={token.token} className="rounded-full border border-[#d7e3f4] bg-[#f8fbff] px-1.5 py-0.5 text-[13px] text-[#47658b]">
                 {token.token}
               </span>
             ))}
@@ -655,11 +717,11 @@ function TokenPredictionDemo({ accent }: { accent: string }) {
         </div>
 
         <div className="rounded-lg border border-[#dbe5f3] bg-white p-2">
-          <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#56739a]">Probabilidad de siguiente palabra</p>
+          <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-[#56739a]">Probabilidad de siguiente palabra</p>
           <div className="mt-1.5 space-y-1.5">
             {rankedCandidates.map((candidate) => (
               <div key={candidate.token}>
-                <div className="mb-0.5 flex items-center justify-between text-[10px]">
+                <div className="mb-0.5 flex items-center justify-between text-[13px]">
                   <span className="font-semibold text-[#274267]">{candidate.token}</span>
                   <span className="text-[#4f6d95]">{Math.round(candidate.probability * 100)}%</span>
                 </div>
@@ -675,7 +737,7 @@ function TokenPredictionDemo({ accent }: { accent: string }) {
               </div>
             ))}
           </div>
-          <p className="mt-1.5 text-[10px] text-[#5a7598]">
+          <p className="mt-1.5 text-[13px] text-[#5a7598]">
             El modelo elige el token con mayor probabilidad condicional, no con “entendimiento humano”.
           </p>
         </div>
@@ -685,36 +747,147 @@ function TokenPredictionDemo({ accent }: { accent: string }) {
 }
 
 function LlmFlowDiagram({ accent }: { accent: string }) {
-  const nodes = [
-    { label: "Input clínico", hint: "motivo + objetivo", icon: FileText },
-    { label: "Contexto", hint: "guía / paper", icon: BookOpen },
-    { label: "Modelo", hint: "predicción textual", icon: Brain },
-    { label: "Output", hint: "borrador verificable", icon: CheckCircle2 },
+  const stages = [
+    { label: "Input clínico", hint: "síntomas + objetivo", icon: FileText, tone: "#2f6cd7" },
+    { label: "Contexto", hint: "guía + paper + límites", icon: BookOpen, tone: "#0f9f74" },
+    { label: "Tokenización", hint: "unidades de texto", icon: MessageSquare, tone: "#7c3aed" },
+    { label: "Predicción", hint: "probabilidad condicional", icon: Brain, tone: "#d17a09" },
+    { label: "Verificación", hint: "salida usable", icon: ShieldAlert, tone: "#0ea5a0" },
+  ];
+
+  const innerEngine = [
+    {
+      title: "Pesos del modelo",
+      detail: "patrones aprendidos",
+      tone: "#7c3aed",
+    },
+    {
+      title: "Atención al contexto",
+      detail: "prioriza señales útiles",
+      tone: "#2f6cd7",
+    },
+    {
+      title: "Salida textual",
+      detail: "borrador, no verdad final",
+      tone: "#d17a09",
+    },
   ];
 
   return (
-    <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-3">
-      <p className="text-sm font-bold uppercase tracking-[0.08em]" style={{ color: accent }}>
-        Esquema dinámico
-      </p>
-      <div className="mt-2 grid gap-2 md:grid-cols-4">
-        {nodes.map((node, idx) => (
-          <Fragment key={`${node.label}-${idx}`}>
+    <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-4 shadow-[0_6px_16px_rgba(15,23,42,0.08)]">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[16px] font-bold uppercase tracking-[0.08em]" style={{ color: accent }}>
+          Flujo del LLM (versión operativa)
+        </p>
+        <span className="rounded-full border border-[#d5e3f6] bg-[#f7fbff] px-2.5 py-1 text-[13px] font-semibold text-[#45678f]">
+          Fluidez ≠ veracidad
+        </span>
+      </div>
+
+      <div className="mt-2.5 rounded-xl border border-[#dbe5f3] bg-[linear-gradient(180deg,#fbfdff,#f3f8ff)] p-3">
+        <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
+          {stages.map((stage, idx) => (
+            <Fragment key={`${stage.label}-${idx}`}>
+              <motion.div
+                initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ delay: idx * 0.06, duration: 0.24 }}
+                whileHover={{ y: -2 }}
+                className="min-w-[176px] flex-1 rounded-xl border border-[#dbe5f3] bg-white p-2.5"
+                style={{ boxShadow: `inset 0 3px 0 0 ${stage.tone}` }}
+              >
+                <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-full border" style={{ borderColor: `${stage.tone}55`, background: `${stage.tone}16` }}>
+                  <stage.icon className="h-4.5 w-4.5" style={{ color: stage.tone }} />
+                </div>
+                <p className="mt-1 text-center text-[18px] font-extrabold leading-[1.1] text-[#0f284e]">{stage.label}</p>
+                <p className="mt-0.5 text-center text-[15px] leading-[1.24] text-[#557399]">{stage.hint}</p>
+              </motion.div>
+              {idx < stages.length - 1 ? (
+                <motion.div
+                  initial={{ opacity: 0, x: -5 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: idx * 0.06 + 0.1, duration: 0.2 }}
+                  className="hidden items-center justify-center md:flex"
+                >
+                  <ArrowRight className="h-5 w-5 text-[#7f9fc9]" />
+                </motion.div>
+              ) : null}
+            </Fragment>
+          ))}
+        </div>
+
+        <div className="mt-2.5 grid gap-2 md:grid-cols-3">
+          {innerEngine.map((block) => (
             <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: idx * 0.08, duration: 0.24 }}
-              className="rounded-lg border border-[#dbe5f3] bg-[#f8fbff] p-2"
+              key={block.title}
+              variants={item}
+              className="rounded-lg border border-[#dbe5f3] bg-white px-3 py-2"
+              style={{ boxShadow: `inset 3px 0 0 0 ${block.tone}` }}
             >
-              <node.icon className="h-4 w-4" style={{ color: accent }} />
-              <p className="mt-1 text-[13px] font-extrabold text-[#0f284e]">{node.label}</p>
-              <p className="text-[12px] text-[#5b7292]">{node.hint}</p>
+              <p className="text-[17px] font-extrabold leading-tight" style={{ color: block.tone }}>
+                {block.title}
+              </p>
+              <p className="mt-0.5 text-[15px] leading-[1.25] text-[#4f6d95]">{block.detail}</p>
             </motion.div>
-          </Fragment>
+          ))}
+        </div>
+
+        <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-[#dce8f8]">
+          <motion.div
+            className="h-full rounded-full"
+            style={{ background: "linear-gradient(90deg,#2f6cd7 0%,#7c3aed 45%,#d17a09 75%,#0ea5a0 100%)" }}
+            initial={{ width: "8%" }}
+            animate={{ width: "100%" }}
+            transition={{ duration: 1, ease: "easeOut" }}
+          />
+        </div>
+      </div>
+
+      <div className="mt-2 grid gap-2 md:grid-cols-2">
+        <div className="rounded-lg border border-[#dbe5f3] bg-[#f8fbff] px-3 py-2.5">
+          <p className="text-[16px] font-extrabold text-[#2f6cd7]">Clave clínica</p>
+          <p className="mt-0.5 text-[16px] leading-[1.3] text-[#4f6e95]">Una respuesta plausible no es suficiente si no puedes rastrear evidencia.</p>
+        </div>
+        <div className="rounded-lg border border-[#dbe5f3] bg-[#f8fbff] px-3 py-2.5">
+          <p className="text-[16px] font-extrabold text-[#0f9f74]">Control operativo</p>
+          <p className="mt-0.5 text-[16px] leading-[1.3] text-[#4f6e95]">Contexto explícito + verificación externa convierten texto en apoyo clínico útil.</p>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+function FunctionMapDiagram({ accent }: { accent: string }) {
+  const groups = [
+    { title: "Generalistas", detail: "estructurar, resumir, iterar", tone: "#2f6cd7" },
+    { title: "Búsqueda con fuentes", detail: "explorar evidencia inicial", tone: "#0f9f74" },
+    { title: "Corpus propio", detail: "comparar documentos", tone: "#7c3aed" },
+    { title: "Código/automatización", detail: "apps y flujos", tone: "#d17a09" },
+  ];
+
+  return (
+    <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-3.5">
+      <p className="text-[15px] font-bold uppercase tracking-[0.08em]" style={{ color: accent }}>
+        Esquema por función
+      </p>
+      <div className="mt-2.5 grid gap-2 md:grid-cols-2">
+        {groups.map((group) => (
+          <motion.div
+            key={group.title}
+            variants={item}
+            className="rounded-lg border border-[#dbe5f3] bg-[#f8fbff] p-3"
+            style={{ boxShadow: `inset 3px 0 0 0 ${group.tone}` }}
+          >
+            <p className="text-[24px] font-extrabold leading-[1.1]" style={{ color: group.tone }}>
+              {group.title}
+            </p>
+            <p className="mt-1 text-[19px] leading-[1.22] text-[#35557d]">{group.detail}</p>
+          </motion.div>
         ))}
       </div>
-      <TokenPredictionDemo accent={accent} />
-      <p className="mt-2 text-[12px] text-[#5b7292]">Fluidez no es veracidad: el control está en el contexto + verificación.</p>
+      <p className="mt-2.5 text-[16px] font-semibold leading-[1.28] text-[#4f6b90]">
+        Primero define la tarea; después eliges la marca.
+      </p>
     </motion.div>
   );
 }
@@ -744,7 +917,7 @@ function ContextEngineeringDiagram({ accent }: { accent: string }) {
             style={{ width: layer.width }}
           >
             <layer.icon className="h-4 w-4 shrink-0" style={{ color: accent }} />
-            <span className="text-[12px] font-semibold text-[#1f3a64]">{layer.label}</span>
+            <span className="text-[15px] font-semibold text-[#1f3a64]">{layer.label}</span>
           </motion.div>
         ))}
       </div>
@@ -763,7 +936,7 @@ function AgentFlowDiagram({ accent }: { accent: string }) {
 
   return (
     <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-3">
-      <p className="text-sm font-bold uppercase tracking-[0.08em]" style={{ color: accent }}>
+      <p className="text-[15px] font-bold uppercase tracking-[0.08em]" style={{ color: accent }}>
         Orquestación de agentes
       </p>
       <div className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-5">
@@ -779,7 +952,7 @@ function AgentFlowDiagram({ accent }: { accent: string }) {
               backgroundColor: ["#f8fbff", "#eef5ff", "#eef5ff"],
             }}
             transition={{ delay: idx * 0.22, duration: 0.36, ease: "easeOut" }}
-            className="rounded-lg border p-2 text-center text-xs font-semibold text-[#1f3a64]"
+            className="rounded-lg border p-2 text-center text-[14px] font-semibold text-[#1f3a64]"
           >
             {stage}
           </motion.div>
@@ -809,26 +982,26 @@ function LiveRecommendationPanel({ accent }: { accent: string }) {
 
   return (
     <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-3">
-      <p className="text-xs font-bold uppercase tracking-[0.08em]" style={{ color: accent }}>
+      <p className="text-[13px] font-bold uppercase tracking-[0.08em]" style={{ color: accent }}>
         Estado global del dashboard
       </p>
       <div className="mt-2 flex flex-wrap gap-1.5">
-        <span className="rounded-full border border-[#d5e3f6] bg-[#f7fbff] px-2.5 py-1 text-[11px] font-semibold text-[#32547c]">
+        <span className="rounded-full border border-[#d5e3f6] bg-[#f7fbff] px-2.5 py-1 text-[13px] font-semibold text-[#32547c]">
           Tarea: {selection.task}
         </span>
-        <span className="rounded-full border border-[#d5e3f6] bg-[#f7fbff] px-2.5 py-1 text-[11px] font-semibold text-[#32547c]">
+        <span className="rounded-full border border-[#d5e3f6] bg-[#f7fbff] px-2.5 py-1 text-[13px] font-semibold text-[#32547c]">
           Prioridad: {selection.priority}
         </span>
-        <span className="rounded-full border border-[#d5e3f6] bg-[#f7fbff] px-2.5 py-1 text-[11px] font-semibold text-[#32547c]">
+        <span className="rounded-full border border-[#d5e3f6] bg-[#f7fbff] px-2.5 py-1 text-[13px] font-semibold text-[#32547c]">
           Contexto: {selection.context}
         </span>
       </div>
       <div className="mt-2 rounded-lg border border-[#dce7f5] bg-[#f8fbff] px-2.5 py-2">
-        <p className="text-[13px] font-extrabold" style={{ color: accent }}>
+        <p className="text-[15px] font-extrabold" style={{ color: accent }}>
           Recomendación viva: {recommendation.model}
         </p>
-        <p className="mt-1 text-[12px] leading-[1.3] text-[#395b83]">{recommendation.action}</p>
-        <p className="mt-1 text-[12px] leading-[1.3] text-[#6d6080]">{recommendation.warning}</p>
+        <p className="mt-1 text-[14px] leading-[1.32] text-[#395b83]">{recommendation.action}</p>
+        <p className="mt-1 text-[14px] leading-[1.32] text-[#6d6080]">{recommendation.warning}</p>
       </div>
     </motion.div>
   );
@@ -841,47 +1014,92 @@ const EPISTEMIC_MODE_CONFIG: Array<{
   label: string;
   explanation: string;
   freqHint: string;
-  bar: number;
+  fluency: number;
+  utility: number;
+  clinicalExample: string;
+  operationalAction: string;
 }> = [
   {
     id: "plausible",
     label: "Plausible",
     explanation: "Suena coherente con el lenguaje, pero no garantiza evidencia.",
-    freqHint: "Puede aparecer con mucha fluidez.",
-    bar: 82,
+    freqHint: "Alta fluidez, baja confiabilidad clínica.",
+    fluency: 90,
+    utility: 34,
+    clinicalExample: "“Cuadro compatible con ACV” sin citar guía, escala NIHSS ni imágenes.",
+    operationalAction: "No decidir conducta final. Pedir fuentes, límites y verificación externa.",
   },
   {
     id: "probable",
     label: "Probable",
     explanation: "Tiene respaldo en contexto, datos y frecuencia esperada.",
-    freqHint: "Es lo que guía decisiones clínicas.",
-    bar: 57,
+    freqHint: "Balance útil para decidir con control.",
+    fluency: 78,
+    utility: 85,
+    clinicalExample: "Prioriza ACV isquémico con criterios explícitos, diferencial y referencias.",
+    operationalAction: "Usar como apoyo razonado y corroborar con guía/paper primario.",
   },
   {
     id: "contingente",
     label: "Contingente",
     explanation: "Es físicamente posible, pero prácticamente no ocurre.",
-    freqHint: "Ejemplo: vaso roto que se recompone solo.",
-    bar: 3,
+    freqHint: "Posible en teoría, irrelevante en práctica clínica.",
+    fluency: 25,
+    utility: 5,
+    clinicalExample: "P(vaso roto se recompone solo) ≈ 10^(-10^100).",
+    operationalAction: "No usar para justificar decisiones: no es operativamente accionable.",
   },
 ];
+
+function EpistemicConceptsPanel({ accent }: { accent: string }) {
+  return (
+    <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-4">
+      <p className="text-[14px] font-bold uppercase tracking-[0.08em]" style={{ color: accent }}>
+        Cómo leer plausible, probable y contingente
+      </p>
+      <div className="mt-3 grid gap-2.5">
+        {EPISTEMIC_MODE_CONFIG.map((entry) => (
+          <motion.div
+            key={entry.id}
+            variants={item}
+            className="rounded-lg border border-[#d7e4f5] bg-[#f8fbff] px-3.5 py-3"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[20px] font-extrabold text-[#1f3b64]">{entry.label}</p>
+              <span className="rounded-full border border-[#cfe0f4] bg-white px-2.5 py-0.5 text-[13px] font-semibold text-[#486486]">
+                {entry.freqHint}
+              </span>
+            </div>
+            <p className="mt-1.5 text-[17px] leading-[1.35] text-[#345579]">{entry.explanation}</p>
+            <p className="mt-1.5 text-[16px] leading-[1.35] text-[#2e4a70]">
+              <span className="font-semibold text-[#1f3b64]">Ejemplo:</span> {entry.clinicalExample}
+            </p>
+          </motion.div>
+        ))}
+      </div>
+      <div className="mt-3 rounded-lg border border-[#d6e2f2] bg-[#0f284e] px-3.5 py-3 font-mono text-[17px] leading-[1.45] text-[#a9d7ff]">
+        Regla clínica: decidir con salida probable + trazabilidad + verificación externa.
+      </div>
+    </motion.div>
+  );
+}
 
 function EpistemicProbabilityDemo({ accent }: { accent: string }) {
   const [mode, setMode] = useState<EpistemicMode>("plausible");
   const selected = EPISTEMIC_MODE_CONFIG.find((entry) => entry.id === mode) ?? EPISTEMIC_MODE_CONFIG[0];
 
   return (
-    <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-3">
-      <p className="text-xs font-bold uppercase tracking-[0.08em]" style={{ color: accent }}>
-        ¿Sirve decir “no alucines”?
+    <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-4">
+      <p className="text-[13px] font-bold uppercase tracking-[0.08em]" style={{ color: accent }}>
+        Simulador clínico de confianza
       </p>
-      <div className="mt-1.5 flex flex-wrap gap-1.5">
+      <div className="mt-2 flex flex-wrap gap-2">
         {EPISTEMIC_MODE_CONFIG.map((entry) => (
           <button
             key={entry.id}
             type="button"
             onClick={() => setMode(entry.id)}
-            className={`rounded-md border px-2 py-1 text-[10px] font-semibold transition ${
+            className={`rounded-md border px-2.5 py-1 text-[13px] font-semibold transition ${
               entry.id === mode
                 ? "border-[#93b8eb] bg-[#eef5ff] text-[#1d4d89]"
                 : "border-[#d6e2f2] bg-[#f8fbff] text-[#5d7698] hover:bg-[#eff5ff]"
@@ -892,32 +1110,61 @@ function EpistemicProbabilityDemo({ accent }: { accent: string }) {
         ))}
       </div>
 
-      <div className="mt-2 rounded-lg border border-[#d9e5f4] bg-[#f8fbff] p-2">
-        <div className="flex items-center justify-between text-[11px]">
-          <p className="font-extrabold text-[#1f3a64]">{selected.label}</p>
+      <div className="mt-2.5 rounded-lg border border-[#d9e5f4] bg-[#f8fbff] p-3">
+        <div className="flex items-center justify-between text-[14px]">
+          <p className="text-[18px] font-extrabold text-[#1f3a64]">{selected.label}</p>
           <span className="font-semibold text-[#5b7292]">{selected.freqHint}</span>
         </div>
-        <p className="mt-1 text-[11px] leading-[1.35] text-[#46648a]">{selected.explanation}</p>
-        <div className="mt-1.5 h-1.5 rounded-full bg-[#e2ebf8]">
-          <motion.div
-            className="h-full rounded-full"
-            style={{ background: accent }}
-            initial={{ width: 0 }}
-            animate={{ width: `${selected.bar}%` }}
-            transition={{ duration: 0.3, ease: "easeOut" }}
-          />
+        <p className="mt-1.5 text-[15px] leading-[1.35] text-[#46648a]">{selected.explanation}</p>
+
+        <div className="mt-2">
+          <div className="flex items-center justify-between text-[13px] font-semibold text-[#415f86]">
+            <span>Fluidez lingüística</span>
+            <span>{selected.fluency}%</span>
+          </div>
+          <div className="mt-1 h-2 rounded-full bg-[#e2ebf8]">
+            <motion.div
+              className="h-full rounded-full"
+              style={{ background: accent }}
+              initial={{ width: 0 }}
+              animate={{ width: `${selected.fluency}%` }}
+              transition={{ duration: 0.35, ease: "easeOut" }}
+            />
+          </div>
+        </div>
+
+        <div className="mt-2">
+          <div className="flex items-center justify-between text-[13px] font-semibold text-[#415f86]">
+            <span>Utilidad clínica operativa</span>
+            <span>{selected.utility}%</span>
+          </div>
+          <div className="mt-1 h-2 rounded-full bg-[#e2ebf8]">
+            <motion.div
+              className="h-full rounded-full bg-[#16a34a]"
+              initial={{ width: 0 }}
+              animate={{ width: `${selected.utility}%` }}
+              transition={{ duration: 0.35, ease: "easeOut" }}
+            />
+          </div>
         </div>
       </div>
 
-      <div className="mt-2 rounded-lg border border-[#d6e2f2] bg-[#0f284e] px-2.5 py-2 font-mono text-[10px] leading-[1.35] text-[#9ad1ff]">
-        Ejemplo contingente: P(vaso roto se recompone solo) ≈ 10^(-10^100)
-        <br />
-        Es posible en física estadística, pero no operativamente útil.
+      <div className="mt-2.5 rounded-lg border border-[#d6e2f2] bg-[#f8fbff] px-3.5 py-3">
+        <p className="text-[14px] font-bold text-[#24466e]">Caso simulado: déficit focal agudo</p>
+        <p className="mt-1 text-[15px] leading-[1.35] text-[#35577f]">
+          <span className="font-semibold text-[#1f3a64]">Salida del modelo:</span> {selected.clinicalExample}
+        </p>
+        <p className="mt-1 text-[14px] leading-[1.35] text-[#4a6689]">
+          <span className="font-semibold text-[#1f3a64]">Decisión operativa:</span> {selected.operationalAction}
+        </p>
       </div>
 
-      <p className="mt-2 text-[11px] leading-[1.35] text-[#5b7292]">
-        Aplicación a esta exposición: con IA clínica no basta lo plausible. Necesitamos salidas probables, verificables
-        y con trazabilidad de evidencia.
+      <div className="mt-2.5 rounded-lg border border-[#d6e2f2] bg-[#0f284e] px-3.5 py-3 font-mono text-[15px] leading-[1.45] text-[#9ad1ff]">
+        Mensaje clave: “no alucines” no elimina el riesgo; solo cambia ligeramente la distribución de salida.
+      </div>
+
+      <p className="mt-2.5 text-[15px] leading-[1.35] text-[#5b7292]">
+        En clínica, la pregunta no es “¿suena bien?” sino “¿es verificable y útil para decidir?”.
       </p>
     </motion.div>
   );
@@ -927,79 +1174,439 @@ function SplitSupplement({ slide, accent }: { slide: DeckSlide; accent: string }
   const normalizedTitle = normalizeTextForMatch(slide.title);
 
   if (slide.id === "s08" || normalizedTitle.includes("modelo de lenguaje")) return <LlmFlowDiagram accent={accent} />;
+  if (slide.id === "s04m" || normalizedTitle.includes("clasificar por funcion")) return <FunctionMapDiagram accent={accent} />;
+  if (NON_SEQUENTIAL_MAP_IDS.has(slide.id)) {
+    return <CapabilityMapDiagram slide={slide} accent={accent} />;
+  }
+  if (slide.id === "s04c") {
+    return <MiniFlowDiagram bullets={slide.bullets} accent={accent} title="Esquema de decisión" />;
+  }
   if (slide.id === "s30" || normalizedTitle.includes("ingenieria de contexto")) return <ContextEngineeringDiagram accent={accent} />;
-  if (slide.id === "s35" || slide.id === "s09" || normalizedTitle.includes("alucinacion y falsa seguridad")) {
+  if (slide.id === "s09" || normalizedTitle.includes("alucinacion y falsa seguridad")) {
     return <EpistemicProbabilityDemo accent={accent} />;
   }
-  if (slide.id === "s10" || slide.id === "s30b" || slide.id === "s41") return <LiveRecommendationPanel accent={accent} />;
+  if (slide.id === "s30b") return <LiveRecommendationPanel accent={accent} />;
   return null;
 }
 
-function MiniFlowDiagram({ bullets, accent }: { bullets?: string[]; accent: string }) {
+function CapabilityMapDiagram({ slide, accent }: { slide: DeckSlide; accent: string }) {
+  const tones = ["#2f6cd7", "#0f9f74", "#7c3aed", "#d17a09"];
+  const isLimitsSlide = slide.id === "s24";
+  if (isLimitsSlide) {
+    const riskMatrix = [
+      {
+        title: "Escenario",
+        tone: "#d97706",
+        rows: [
+          "Código ictus / déficit focal agudo",
+          "Paciente inestable o deterioro rápido",
+          "Decisiones irreversibles o de alto impacto",
+        ],
+      },
+      {
+        title: "Riesgo de delegar al modelo",
+        tone: "#dc2626",
+        rows: [
+          "Falsa seguridad por lenguaje fluido",
+          "Sesgo por contexto incompleto",
+          "Confundir plausibilidad con evidencia",
+        ],
+      },
+      {
+        title: "Control obligatorio",
+        tone: "#0f9f74",
+        rows: [
+          "Verificación con guía/paper primario",
+          "Corroboración clínica independiente",
+          "Trazabilidad de supuestos y límites",
+        ],
+      },
+    ];
+
+    return (
+      <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-4">
+        <p className="text-[15px] font-bold uppercase tracking-[0.08em]" style={{ color: accent }}>
+          Matriz de seguridad clínica (no secuencial)
+        </p>
+
+        <div className="mt-2.5 grid gap-2.5 md:grid-cols-3">
+          {riskMatrix.map((block) => (
+            <motion.div
+              key={block.title}
+              variants={item}
+              className="rounded-lg border border-[#dbe5f3] bg-[#f8fbff] p-3"
+              style={{ boxShadow: `inset 3px 0 0 0 ${block.tone}` }}
+            >
+              <p className="text-[17px] font-extrabold leading-[1.15]" style={{ color: block.tone }}>
+                {block.title}
+              </p>
+              <ul className="mt-1.5 space-y-1">
+                {block.rows.map((row) => (
+                  <li key={row} className="text-[15px] leading-[1.28] text-[#315379]">
+                    - {row}
+                  </li>
+                ))}
+              </ul>
+            </motion.div>
+          ))}
+        </div>
+
+        <div className="mt-2.5 grid gap-2 md:grid-cols-2">
+          <motion.div variants={item} className="rounded-lg border border-[#dbe5f3] bg-[#f8fbff] p-3" style={{ boxShadow: "inset 3px 0 0 0 #2f6cd7" }}>
+            <p className="text-[16px] font-extrabold text-[#1f4c8c]">Sí puede aportar</p>
+            <p className="mt-1 text-[15px] leading-[1.28] text-[#3a5d85]">
+              Estructurar diferenciales, resumir evidencia y generar checklist verificables.
+            </p>
+          </motion.div>
+          <motion.div variants={item} className="rounded-lg border border-[#dbe5f3] bg-[#f8fbff] p-3" style={{ boxShadow: "inset 3px 0 0 0 #d97706" }}>
+            <p className="text-[16px] font-extrabold text-[#b45309]">No debe decidir sola</p>
+            <p className="mt-1 text-[15px] leading-[1.28] text-[#3a5d85]">
+              Diagnóstico final, indicación terapéutica crítica o conducta sin validación clínica externa.
+            </p>
+          </motion.div>
+        </div>
+
+        <p className="mt-2 text-[16px] font-semibold leading-[1.3] text-[#587394]">
+          Regla de oro: si el riesgo clínico es alto, la IA propone; el médico decide y verifica.
+        </p>
+      </motion.div>
+    );
+  }
+
+  const criteriaSource: Array<string | NonNullable<DeckSlide["mapItems"]>[number]> =
+    slide.mapItems && slide.mapItems.length > 0 ? slide.mapItems : (slide.bullets ?? []).slice(0, 4);
+
+  const criteria = criteriaSource.map(
+    (entry, idx) => {
+      if (typeof entry !== "string") {
+        const detail = (entry.text ?? entry.d ?? entry.s ?? "").trim();
+        return {
+          title: (entry.title ?? entry.label ?? `Criterio ${idx + 1}`).trim(),
+          detail: detail || `Seleccionar por ajuste a tarea y contexto clínico.`,
+          tone: tones[idx % tones.length],
+        };
+      }
+
+      const splitIdx = entry.indexOf(":");
+      if (splitIdx > 0 && splitIdx < entry.length - 1) {
+        return {
+          title: entry.slice(0, splitIdx).trim(),
+          detail: entry.slice(splitIdx + 1).trim(),
+          tone: tones[idx % tones.length],
+        };
+      }
+      return {
+        title: `Criterio ${idx + 1}`,
+        detail: entry,
+        tone: tones[idx % tones.length],
+      };
+    },
+  );
+
+  const support = (slide.support ?? []).slice(0, 2);
+
+  return (
+    <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-4">
+      <p className="text-[15px] font-bold uppercase tracking-[0.08em]" style={{ color: accent }}>
+        {isLimitsSlide ? "Mapa de líneas rojas (no secuencial)" : "Mapa comparativo (no secuencial)"}
+      </p>
+
+      <div className="mt-2.5 grid gap-2.5 md:grid-cols-2">
+        {criteria.map((criterion) => (
+          <motion.div
+            key={`${criterion.title}-${criterion.detail}`}
+            variants={item}
+            className="rounded-lg border border-[#dbe5f3] bg-[#f8fbff] p-3"
+            style={{ boxShadow: `inset 3px 0 0 0 ${criterion.tone}` }}
+          >
+            <p className="text-[18px] font-extrabold leading-[1.14]" style={{ color: criterion.tone }}>
+              {criterion.title}
+            </p>
+            <p className="mt-1 text-[16px] leading-[1.26] text-[#35557d]">{renderEmphasisText(compactText(criterion.detail, 10), accent)}</p>
+          </motion.div>
+        ))}
+      </div>
+
+      {!!support.length && (
+        <div className="mt-2 grid gap-2 md:grid-cols-2">
+          {support.map((entry, idx) => (
+            <motion.div
+              key={`${entry.title}-${entry.text}`}
+              variants={item}
+              className="rounded-lg border border-[#dbe5f3] bg-white px-3 py-2.5"
+              style={{ boxShadow: `inset 3px 0 0 0 ${tones[(idx + 1) % tones.length]}` }}
+            >
+              <p className="text-[17px] font-bold text-[#1f3a64]">{entry.title}</p>
+              <p className="mt-0.5 text-[15px] leading-[1.28] text-[#486889]">{renderEmphasisText(compactText(entry.text, 12), accent)}</p>
+            </motion.div>
+          ))}
+        </div>
+      )}
+
+      <p className="mt-2 text-[16px] font-semibold leading-[1.3] text-[#587394]">
+        Se elige por ajuste a tarea y contexto, no por una secuencia fija.
+      </p>
+    </motion.div>
+  );
+}
+
+function MiniFlowDiagram({
+  bullets,
+  accent,
+  title = "Esquema operativo",
+}: {
+  bullets?: string[];
+  accent: string;
+  title?: string;
+}) {
   const labels = useMemo(() => {
-    const raw = (bullets ?? []).slice(0, 3).map((entry) => compactText(entry, 8));
+    const raw = (bullets ?? []).slice(0, 3).map((entry) => compactText(entry, 12));
     if (!raw.length) return [] as string[];
     return raw.length >= 2 ? raw : [raw[0], "Resultado verificable"];
   }, [bullets]);
 
-  const flowNodes = useMemo<Node[]>(
-    () =>
-      labels.map((label, idx) => ({
-        id: `n-${idx}`,
-        position: { x: idx * 248, y: idx % 2 === 0 ? 56 : 142 },
-        style: {
-          width: 216,
-          borderRadius: 14,
-          border: `1px solid ${idx === 0 ? "#9dc0ee" : "#cfe0f4"}`,
-          background: idx === labels.length - 1 ? "#eef5ff" : "#ffffff",
-          boxShadow: "0 2px 8px rgba(15,23,42,0.05)",
-          fontSize: "14px",
-          fontWeight: 700,
-          color: "#1f3a64",
-          padding: "10px 12px",
-          lineHeight: 1.25,
-        },
-        data: { label },
-      })),
-    [labels],
-  );
-
-  const flowEdges = useMemo<Edge[]>(
-    () =>
-      labels.slice(0, -1).map((_, idx) => ({
-        id: `e-${idx}`,
-        source: `n-${idx}`,
-        target: `n-${idx + 1}`,
-        animated: true,
-        markerEnd: { type: MarkerType.ArrowClosed, color: accent },
-        style: { stroke: accent, strokeWidth: 2.1 },
-      })),
-    [accent, labels],
-  );
-
   if (!labels.length) return null;
 
   return (
-    <motion.div variants={item} className="flex min-h-0 flex-1 flex-col rounded-xl border border-[#dbe5f3] bg-white p-3">
-      <p className="text-xs font-bold uppercase tracking-[0.08em]" style={{ color: accent }}>
-        Esquema operativo
+    <motion.div variants={item} className="flex min-h-0 flex-1 flex-col rounded-xl border border-[#dbe5f3] bg-white p-4">
+      <p className="text-[15px] font-bold uppercase tracking-[0.08em]" style={{ color: accent }}>
+        {title}
       </p>
-      <div className="mt-2 min-h-0 flex-1 overflow-hidden rounded-lg border border-[#dbe5f3] bg-[linear-gradient(180deg,#fbfdff,#f3f8ff)]">
-        <ReactFlow
-          nodes={flowNodes}
-          edges={flowEdges}
-          fitView
-          nodesDraggable={false}
-          nodesConnectable={false}
-          elementsSelectable={false}
-          zoomOnScroll={false}
-          panOnDrag={false}
-          zoomOnPinch={false}
-          zoomOnDoubleClick={false}
-          proOptions={{ hideAttribution: true }}
-        >
-          <Background color="#dde8f7" gap={22} size={1.1} />
-        </ReactFlow>
+      <div className="mt-2 flex min-h-0 flex-1 flex-wrap items-stretch gap-2 rounded-lg border border-[#dbe5f3] bg-[linear-gradient(180deg,#fbfdff,#f3f8ff)] p-2.5">
+        {labels.map((label, idx) => (
+          <Fragment key={`${label}-${idx}`}>
+            <motion.div
+              variants={item}
+              className="min-w-[210px] flex-1 rounded-xl border border-[#d2e2f6] bg-white px-3 py-2.5"
+              style={{ boxShadow: `inset 0 3px 0 0 ${accent}` }}
+            >
+              <p className="text-[14px] font-bold uppercase tracking-[0.08em] text-[#6b86aa]">Paso {idx + 1}</p>
+              <p className="mt-1 text-[20px] font-semibold leading-[1.28] text-[#1f3a64]">{label}</p>
+            </motion.div>
+            {idx < labels.length - 1 ? (
+              <div className="hidden items-center px-0.5 md:flex">
+                <ArrowRight className="h-5 w-5 text-[#7f9fc9]" />
+              </div>
+            ) : null}
+          </Fragment>
+        ))}
+      </div>
+      <div className="mt-2 h-1.5 rounded-full bg-[#dce8f8]">
+        <motion.div
+          className="h-full rounded-full"
+          style={{ background: accent }}
+          initial={{ width: "12%" }}
+          animate={{ width: "100%" }}
+          transition={{ duration: 0.8, ease: "easeOut" }}
+        />
+      </div>
+    </motion.div>
+  );
+}
+
+type DeploymentPoint = {
+  autonomy: number;
+  coverage: number;
+  risk: number;
+  netValue: number;
+};
+
+function clampUnit(value: number) {
+  return Math.min(1, Math.max(0, value));
+}
+
+function coverageAtAutonomy(autonomy: number) {
+  const a = clampUnit(autonomy);
+  return clampUnit(0.2 + 0.8 * Math.pow(a, 0.78));
+}
+
+function riskAtAutonomy(autonomy: number) {
+  const a = clampUnit(autonomy);
+  return clampUnit(0.08 + 0.82 * Math.pow(a, 2.15));
+}
+
+function deploymentAtAutonomy(autonomy: number): DeploymentPoint {
+  const a = clampUnit(autonomy);
+  const coverage = coverageAtAutonomy(a);
+  const risk = riskAtAutonomy(a);
+  const netValue = clampUnit(0.18 + coverage * 0.95 - risk * 0.9);
+  return { autonomy: a, coverage, risk, netValue };
+}
+
+function buildDeploymentCurve() {
+  const values: DeploymentPoint[] = [];
+  for (let i = 0; i <= 24; i += 1) {
+    values.push(deploymentAtAutonomy(i / 24));
+  }
+  return values;
+}
+
+function calculateAuv(points: DeploymentPoint[]) {
+  let auv = 0;
+  for (let i = 1; i < points.length; i += 1) {
+    const dx = points[i].autonomy - points[i - 1].autonomy;
+    const avgY = (points[i].netValue + points[i - 1].netValue) / 2;
+    auv += dx * avgY;
+  }
+  return auv;
+}
+
+function findOptimalPoint(points: DeploymentPoint[]) {
+  return points.reduce((best, point) => (point.netValue > best.netValue ? point : best), points[0]);
+}
+
+function DeploymentValueCurveInteractive({ accent, compact = false }: { accent: string; compact?: boolean }) {
+  const [autonomy, setAutonomy] = useState(0.56);
+  const curve = useMemo(() => buildDeploymentCurve(), []);
+  const auv = useMemo(() => calculateAuv(curve), [curve]);
+  const optimalPoint = useMemo(() => findOptimalPoint(curve), [curve]);
+  const point = useMemo(() => deploymentAtAutonomy(autonomy), [autonomy]);
+
+  const chart = useMemo(() => {
+    const width = 900;
+    const height = 360;
+    const padding = { top: 24, right: 20, bottom: 56, left: 72 };
+    const innerW = width - padding.left - padding.right;
+    const innerH = height - padding.top - padding.bottom;
+    const toX = (value: number) => padding.left + innerW * value;
+    const toY = (value: number) => padding.top + innerH * (1 - value);
+
+    const valuePath = curve
+      .map((p, idx) => `${idx === 0 ? "M" : "L"} ${toX(p.autonomy).toFixed(1)} ${toY(p.netValue).toFixed(1)}`)
+      .join(" ");
+    const coveragePath = curve
+      .map((p, idx) => `${idx === 0 ? "M" : "L"} ${toX(p.autonomy).toFixed(1)} ${toY(p.coverage).toFixed(1)}`)
+      .join(" ");
+    const riskPath = curve
+      .map((p, idx) => `${idx === 0 ? "M" : "L"} ${toX(p.autonomy).toFixed(1)} ${toY(p.risk).toFixed(1)}`)
+      .join(" ");
+    const areaPath = `${valuePath} L ${toX(1).toFixed(1)} ${toY(0).toFixed(1)} L ${toX(0).toFixed(1)} ${toY(0).toFixed(1)} Z`;
+    const currentX = toX(point.autonomy);
+    const currentY = toY(point.netValue);
+    const optimalX = toX(optimalPoint.autonomy);
+    const optimalY = toY(optimalPoint.netValue);
+
+    return {
+      width,
+      height,
+      padding,
+      toX,
+      toY,
+      valuePath,
+      coveragePath,
+      riskPath,
+      areaPath,
+      currentX,
+      currentY,
+      optimalX,
+      optimalY,
+    };
+  }, [curve, point, optimalPoint]);
+
+  const interpretation =
+    autonomy >= 0.75
+      ? "Zona de sobreautomatización: aumenta cobertura, pero el riesgo residual empieza a superar la ganancia neta."
+      : autonomy <= 0.3
+        ? "Zona conservadora: riesgo bajo, pero desaprovechas valor operacional de la IA."
+        : "Zona de equilibrio: buena cobertura con riesgo controlado y mayor valor neto de despliegue.";
+
+  return (
+    <motion.div variants={item} className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-[#dbe5f3] bg-white p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className={`${compact ? "text-[16px]" : "text-[17px]"} font-extrabold uppercase tracking-[0.06em]`} style={{ color: accent }}>
+          Frontera de despliegue IA (interactiva)
+        </p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="rounded-full border border-[#d5e3f6] bg-[#f7fbff] px-2.5 py-1 text-[12px] font-semibold text-[#2f6cd7]">
+            Valor neto: {(point.netValue * 100).toFixed(0)}%
+          </span>
+          <span className="rounded-full border border-[#d5e3f6] bg-[#f7fbff] px-2.5 py-1 text-[12px] font-semibold text-[#0f9f74]">
+            Cobertura automatizada: {(point.coverage * 100).toFixed(0)}%
+          </span>
+          <span className="rounded-full border border-[#d5e3f6] bg-[#f7fbff] px-2.5 py-1 text-[12px] font-semibold text-[#b45309]">
+            Riesgo residual: {(point.risk * 100).toFixed(0)}%
+          </span>
+          <span className="rounded-full border border-[#d5e3f6] bg-[#f7fbff] px-2.5 py-1 text-[12px] font-semibold text-[#5b7292]">
+            AUV aprox: {auv.toFixed(2)}
+          </span>
+        </div>
+      </div>
+
+      <div className="mt-2 min-h-0 rounded-xl border border-[#dbe5f3] bg-[linear-gradient(180deg,#fbfdff,#f5f9ff)] p-2">
+        <div className={`${compact ? "h-[200px] md:h-[220px]" : "h-[240px] md:h-[280px]"} min-h-0`}>
+        <svg viewBox={`0 0 ${chart.width} ${chart.height}`} className="h-full w-full">
+          <line x1={chart.padding.left} y1={chart.toY(0)} x2={chart.toX(1)} y2={chart.toY(0)} stroke="#9eb4d3" strokeWidth="2.5" />
+          <line x1={chart.padding.left} y1={chart.toY(0)} x2={chart.padding.left} y2={chart.toY(1)} stroke="#9eb4d3" strokeWidth="2.5" />
+
+          {[0.25, 0.5, 0.75].map((tick) => (
+            <g key={`tick-${tick}`}>
+              <line x1={chart.toX(tick)} y1={chart.toY(0)} x2={chart.toX(tick)} y2={chart.toY(1)} stroke="#e1eaf7" strokeDasharray="6 8" />
+              <line x1={chart.padding.left} y1={chart.toY(tick)} x2={chart.toX(1)} y2={chart.toY(tick)} stroke="#e1eaf7" strokeDasharray="6 8" />
+            </g>
+          ))}
+
+          <line x1={chart.toX(0)} y1={chart.toY(0.12)} x2={chart.toX(1)} y2={chart.toY(0.12)} stroke="#b8c9e2" strokeDasharray="7 8" strokeWidth="2" />
+          <path d={chart.coveragePath} fill="none" stroke="#2f6cd7" strokeWidth="3" strokeDasharray="8 8" strokeLinecap="round" />
+          <path d={chart.riskPath} fill="none" stroke="#d97706" strokeWidth="3" strokeDasharray="6 7" strokeLinecap="round" />
+          <path d={chart.areaPath} fill={`${accent}1C`} />
+          <path d={chart.valuePath} fill="none" stroke={accent} strokeWidth="5.5" strokeLinecap="round" />
+
+          <line x1={chart.currentX} y1={chart.toY(0)} x2={chart.currentX} y2={chart.currentY} stroke="#6d88ad" strokeDasharray="5 5" />
+          <line x1={chart.padding.left} y1={chart.currentY} x2={chart.currentX} y2={chart.currentY} stroke="#6d88ad" strokeDasharray="5 5" />
+          <circle cx={chart.currentX} cy={chart.currentY} r="9" fill="#fff" stroke={accent} strokeWidth="4.5" />
+          <circle cx={chart.optimalX} cy={chart.optimalY} r="7.5" fill="#fff" stroke="#7c3aed" strokeWidth="4" />
+
+          <text x={chart.width / 2} y={chart.height - 10} textAnchor="middle" fontSize="18" fontWeight="700" fill="#35557d">
+            Autonomía operativa (asistido → semiautónomo → automático)
+          </text>
+          <text x={16} y={chart.height / 2} transform={`rotate(-90 16 ${chart.height / 2})`} textAnchor="middle" fontSize="18" fontWeight="700" fill="#35557d">
+            Valor neto clínico-operativo
+          </text>
+          <text x={chart.currentX + 12} y={chart.currentY - 12} fontSize="16" fontWeight="700" fill="#1f3a64">
+            A={(point.autonomy * 100).toFixed(0)}%
+          </text>
+          <text x={chart.optimalX + 12} y={chart.optimalY + 20} fontSize="15" fontWeight="700" fill="#6b21a8">
+            Óptimo
+          </text>
+
+          <g transform={`translate(${chart.toX(0.69).toFixed(1)} ${chart.toY(0.96).toFixed(1)})`}>
+            <line x1="0" y1="0" x2="24" y2="0" stroke="#2f6cd7" strokeWidth="3" strokeDasharray="8 8" />
+            <text x="30" y="4" fontSize="13" fontWeight="700" fill="#2f6cd7">Cobertura</text>
+            <line x1="122" y1="0" x2="146" y2="0" stroke="#d97706" strokeWidth="3" strokeDasharray="6 7" />
+            <text x="152" y="4" fontSize="13" fontWeight="700" fill="#b45309">Riesgo</text>
+            <line x1="236" y1="0" x2="260" y2="0" stroke={accent} strokeWidth="5" />
+            <text x="266" y="4" fontSize="13" fontWeight="700" fill={accent}>Valor neto</text>
+          </g>
+
+          <text x={chart.toX(0.02)} y={chart.toY(0.16)} fontSize="13" fontWeight="600" fill="#53759f">
+            Referencia mínima de utilidad
+          </text>
+        </svg>
+        </div>
+      </div>
+
+      <div className="mt-2 rounded-xl border border-[#dbe5f3] bg-[#f8fbff] p-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className={`${compact ? "text-[16px]" : "text-[18px]"} font-bold text-[#1f3a64]`}>Mueve el nivel de autonomía operativa</p>
+          <span className="rounded-full border border-[#d5e3f6] bg-white px-2.5 py-1 text-[13px] font-semibold text-[#46678f]">
+            Autonomía actual: {(autonomy * 100).toFixed(0)}%
+          </span>
+        </div>
+        <input
+          type="range"
+          min={0.05}
+          max={0.95}
+          step={0.01}
+          value={autonomy}
+          onChange={(event) => setAutonomy(Number(event.target.value))}
+          className="mt-2 w-full accent-[#2f6cd7]"
+          aria-label="Nivel de autonomía operativa en el despliegue IA"
+        />
+        <div className="mt-1 flex items-center justify-between text-[13px] font-semibold text-[#6a84a9]">
+          <span>Más asistido</span>
+          <span>Más automático</span>
+        </div>
+        <p className={`${compact ? "text-[15px]" : "text-[17px]"} mt-1.5 leading-[1.3] text-[#35557d]`}>{interpretation}</p>
       </div>
     </motion.div>
   );
@@ -1087,7 +1694,7 @@ function VisualScrollytellingDemo({ accent }: { accent: string }) {
         <p className="text-[17px] font-extrabold" style={{ color: accent }}>
           Scrollytelling clínico: de retina a corteza, de input a output
         </p>
-        <span className="rounded-full border border-[#d2e0f4] bg-[#f8fbff] px-2 py-1 text-[11px] font-semibold text-[#5b7292]">
+        <span className="rounded-full border border-[#d2e0f4] bg-[#f8fbff] px-2 py-1 text-[12px] font-semibold text-[#5b7292]">
           Usa rueda del mouse o slider
         </span>
       </div>
@@ -1139,10 +1746,10 @@ function VisualScrollytellingDemo({ accent }: { accent: string }) {
 
       <div className="mt-2 rounded-xl border border-[#dbe5f3] bg-[#f8fbff] p-2.5">
         <div className="mb-1 flex items-center justify-between">
-          <p className="text-xs font-bold uppercase tracking-[0.08em]" style={{ color: accent }}>
+          <p className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: accent }}>
             Progreso narrativo
           </p>
-          <span className="text-xs font-semibold text-[#5b7292]">{Math.round(progress)}%</span>
+          <span className="text-[12px] font-semibold text-[#5b7292]">{Math.round(progress)}%</span>
         </div>
         <input
           type="range"
@@ -1164,8 +1771,8 @@ function VisualScrollytellingDemo({ accent }: { accent: string }) {
                   isActive ? "border-[#9ec0ee] bg-white" : "border-[#dbe5f3] bg-[#f2f7ff]"
                 }`}
               >
-                <p className={`text-[10px] font-bold ${isActive ? "text-[#1e4f9a]" : "text-[#6f87a7]"}`}>{stage.neuro}</p>
-                <p className={`mt-0.5 text-[10px] ${isActive ? "text-[#274267]" : "text-[#7c95b4]"}`}>{stage.ai}</p>
+                <p className={`text-[11px] font-bold ${isActive ? "text-[#1e4f9a]" : "text-[#6f87a7]"}`}>{stage.neuro}</p>
+                <p className={`mt-0.5 text-[11px] ${isActive ? "text-[#274267]" : "text-[#7c95b4]"}`}>{stage.ai}</p>
               </button>
             );
           })}
@@ -1348,13 +1955,13 @@ function ActivationGraphDemo({ accent }: { accent: string }) {
         <p className="text-[17px] font-extrabold" style={{ color: accent }}>
           Grafo de activación neuronal en vivo (físicas + señal)
         </p>
-        <span className="rounded-full border border-[#d2e0f4] bg-[#f8fbff] px-2 py-1 text-[11px] font-semibold text-[#5b7292]">
+        <span className="rounded-full border border-[#d2e0f4] bg-[#f8fbff] px-2 py-1 text-[12px] font-semibold text-[#5b7292]">
           react-force-graph · layout dinámico
         </span>
       </div>
 
       <div className="mt-2 grid gap-2 md:grid-cols-3">
-        <label className="text-xs font-semibold text-[#4d678a]">
+        <label className="text-[12px] font-semibold text-[#4d678a]">
           Escenario
           <select
             value={preset}
@@ -1368,7 +1975,7 @@ function ActivationGraphDemo({ accent }: { accent: string }) {
             ))}
           </select>
         </label>
-        <label className="text-xs font-semibold text-[#4d678a]">
+        <label className="text-[12px] font-semibold text-[#4d678a]">
           Intensidad de entrada: {signalStrength}%
           <input
             type="range"
@@ -1379,7 +1986,7 @@ function ActivationGraphDemo({ accent }: { accent: string }) {
             className="mt-1 h-2 w-full cursor-pointer accent-[#2f6cd7]"
           />
         </label>
-        <label className="text-xs font-semibold text-[#4d678a]">
+        <label className="text-[12px] font-semibold text-[#4d678a]">
           Umbral de activación: {threshold}%
           <input
             type="range"
@@ -1460,17 +2067,17 @@ function ActivationGraphDemo({ accent }: { accent: string }) {
 
       <div className="mt-2 grid gap-2 md:grid-cols-3">
         <div className="rounded-lg border border-[#dbe5f3] bg-[#f8fbff] p-2">
-          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#4b6e9b]">Salida dominante</p>
+          <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-[#4b6e9b]">Salida dominante</p>
           <p className="mt-1 text-[14px] font-extrabold text-[#0f284e]">
             {activationResult.strongestOutput} ({activationResult.strongestScore}%)
           </p>
         </div>
         <div className="rounded-lg border border-[#dbe5f3] bg-[#f8fbff] p-2">
-          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#4b6e9b]">Nodos activos</p>
+          <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-[#4b6e9b]">Nodos activos</p>
           <p className="mt-1 text-[14px] font-extrabold text-[#0f284e]">{activationResult.activeNodes}</p>
         </div>
         <div className="rounded-lg border border-[#dbe5f3] bg-[#f8fbff] p-2">
-          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#4b6e9b]">Conexiones activas</p>
+          <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-[#4b6e9b]">Conexiones activas</p>
           <p className="mt-1 text-[14px] font-extrabold text-[#0f284e]">{activationResult.activeLinks}</p>
         </div>
       </div>
@@ -1512,7 +2119,7 @@ function MedicalTableDemo({ accent }: { accent: string }) {
         <p className="text-[17px] font-extrabold" style={{ color: accent }}>
           Demo interactiva: tabla médica
         </p>
-        <span className="text-xs font-semibold text-[#5b7292]">React recalcula en tiempo real</span>
+        <span className="text-[12px] font-semibold text-[#5b7292]">React recalcula en tiempo real</span>
       </div>
 
       <div className="mt-3 grid gap-2 md:grid-cols-2">
@@ -1530,7 +2137,7 @@ function MedicalTableDemo({ accent }: { accent: string }) {
               }`}
             >
               <span className="font-semibold">{row.label}</span>
-              <span className="ml-2 text-xs">{isActive ? "Sí" : "No"}</span>
+              <span className="ml-2 text-[12px]">{isActive ? "Sí" : "No"}</span>
             </button>
           );
         })}
@@ -1539,7 +2146,7 @@ function MedicalTableDemo({ accent }: { accent: string }) {
       <div className={`mt-3 rounded-lg border px-3 py-2 text-sm font-semibold ${priority.tone}`}>
         Resultado dinámico: {priority.label} ({positiveCount}/4 flags)
       </div>
-      <p className="mt-2 text-xs text-[#5b7292]">Ventaja frente a slide estática: la priorización cambia al modificar inputs.</p>
+      <p className="mt-2 text-[12px] text-[#5b7292]">Ventaja frente a slide estática: la priorización cambia al modificar inputs.</p>
     </motion.div>
   );
 }
@@ -1635,6 +2242,34 @@ function ModelComparatorDemo({ accent }: { accent: string }) {
       note: "Máximo control y privacidad; requiere operación técnica.",
     },
     {
+      id: "ollama",
+      name: "Ollama (local)",
+      company: "Runtime local",
+      logo: "ollama.png",
+      precision: 7,
+      speed: 7,
+      cost: 9,
+      privacy: 10,
+      coding: 8,
+      research: 5,
+      realtime: 3,
+      note: "Ideal si priorizas privacidad y ejecución local sin nube.",
+    },
+    {
+      id: "kimi",
+      name: "Kimi",
+      company: "Moonshot AI",
+      logo: "kimi.png",
+      precision: 8,
+      speed: 7,
+      cost: 8,
+      privacy: 5,
+      coding: 7,
+      research: 9,
+      realtime: 5,
+      note: "Fuerte en contexto largo y lectura/síntesis documental.",
+    },
+    {
       id: "perplexity",
       name: "Perplexity Sonar",
       company: "Perplexity",
@@ -1715,11 +2350,11 @@ function ModelComparatorDemo({ accent }: { accent: string }) {
         <p className="text-[17px] font-extrabold" style={{ color: accent }}>
           Comparador interactivo de modelos
         </p>
-        <span className="text-xs font-semibold text-[#5b7292]">PowerPoint no lo hace así en vivo</span>
+        <span className="text-[12px] font-semibold text-[#5b7292]">PowerPoint no lo hace así en vivo</span>
       </div>
 
       <div className="mt-3 grid gap-2 md:grid-cols-3">
-        <label className="text-xs font-semibold text-[#4d678a]">
+        <label className="text-[12px] font-semibold text-[#4d678a]">
           Tarea
           <select
             value={task}
@@ -1733,7 +2368,7 @@ function ModelComparatorDemo({ accent }: { accent: string }) {
             ))}
           </select>
         </label>
-        <label className="text-xs font-semibold text-[#4d678a]">
+        <label className="text-[12px] font-semibold text-[#4d678a]">
           Prioridad
           <select
             value={priority}
@@ -1747,7 +2382,7 @@ function ModelComparatorDemo({ accent }: { accent: string }) {
             ))}
           </select>
         </label>
-        <label className="text-xs font-semibold text-[#4d678a]">
+        <label className="text-[12px] font-semibold text-[#4d678a]">
           Contexto
           <select
             value={context}
@@ -1771,7 +2406,7 @@ function ModelComparatorDemo({ accent }: { accent: string }) {
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#2f6cd7] text-xs font-bold text-white">
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#2f6cd7] text-[12px] font-bold text-white">
                   {idx + 1}
                 </span>
                 <Image
@@ -1785,10 +2420,10 @@ function ModelComparatorDemo({ accent }: { accent: string }) {
                 />
                 <div className="min-w-0">
                   <p className="line-clamp-1 text-sm font-extrabold text-[#0f284e]">{model.name}</p>
-                  <p className="text-[11px] text-[#5b7292]">{model.company}</p>
+                  <p className="text-[12px] text-[#5b7292]">{model.company}</p>
                 </div>
               </div>
-              <span className="rounded-md bg-[#e8effc] px-2 py-0.5 text-[10px] font-bold text-[#2f6cd7]">
+              <span className="rounded-md bg-[#e8effc] px-2 py-0.5 text-[11px] font-bold text-[#2f6cd7]">
                 {model.score}
               </span>
             </div>
@@ -1808,7 +2443,7 @@ function ModelComparatorDemo({ accent }: { accent: string }) {
                 const value = model[metric.key];
                 return (
                   <div key={`${model.id}-${metric.key}`} className="rounded-lg border border-[#d9e4f4] bg-white px-2 py-1.5">
-                    <div className="mb-1 flex items-center justify-between text-[10px] font-semibold text-[#48658d]">
+                    <div className="mb-1 flex items-center justify-between text-[11px] font-semibold text-[#48658d]">
                       <span className="inline-flex items-center gap-1">
                         <Icon className="h-3.5 w-3.5" style={{ color: metric.color }} />
                         {metric.label}
@@ -1833,7 +2468,7 @@ function ModelComparatorDemo({ accent }: { accent: string }) {
         ))}
       </div>
 
-      <p className="mt-2 text-xs text-[#5b7292]">
+      <p className="mt-2 text-[12px] text-[#5b7292]">
         Recomendación en vivo basada en {task.toLowerCase()}, prioridad de {priority.toLowerCase()} y contexto de{" "}
         {context.toLowerCase()}.
       </p>
@@ -1966,7 +2601,7 @@ function NeuralNetwork3DDemo({ accent, buildStep }: { accent: string; buildStep:
           </p>
           <p className="text-[13px] text-[#53759f]">{preset.short}</p>
         </div>
-        <span className="rounded-md bg-[#edf4ff] px-2 py-1 text-[11px] font-semibold text-[#2f6cd7]">
+        <span className="rounded-md bg-[#edf4ff] px-2 py-1 text-[12px] font-semibold text-[#2f6cd7]">
           Capa activa: {preset.layerLabels[activeLayer] ?? "Output"}
         </span>
       </div>
@@ -1977,7 +2612,7 @@ function NeuralNetwork3DDemo({ accent, buildStep }: { accent: string; buildStep:
             key={candidate.id}
             type="button"
             onClick={() => setMode(candidate.id)}
-            className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+            className={`rounded-lg border px-2.5 py-1 text-[12px] font-semibold transition ${
               candidate.id === mode
                 ? "border-[#95b9ed] bg-[#eef5ff] text-[#1d4d89]"
                 : "border-[#d6e2f2] bg-[#f8fbff] text-[#5d7698] hover:bg-[#eff5ff]"
@@ -2052,11 +2687,11 @@ function NeuralNetwork3DDemo({ accent, buildStep }: { accent: string; buildStep:
 
       <div className="mt-1.5 grid gap-2 md:grid-cols-2">
         <div className="rounded-lg border border-[#dbe5f3] bg-[#f8fbff] px-3 py-2">
-          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#4b6e9b]">Lectura rápida</p>
+          <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-[#4b6e9b]">Lectura rápida</p>
           <p className="mt-1 text-[12px] leading-[1.32] text-[#2d4d74]">{preset.summary}</p>
         </div>
         <div className="rounded-lg border border-[#dbe5f3] bg-[#f8fbff] px-3 py-2">
-          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#4b6e9b]">Interacción</p>
+          <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-[#4b6e9b]">Interacción</p>
           <p className="mt-1 text-[12px] leading-[1.32] text-[#2d4d74]">
             Flecha derecha recorre capas. Selecciona arquitectura para comparar perceptrón, ML, deep learning e IA generativa.
           </p>
@@ -2117,7 +2752,7 @@ function TransformerDragDemo({ accent }: { accent: string }) {
           </p>
           <p className="text-[13px] text-[#53759f]">Arrastra tarjetas y construye la cadena correcta de inferencia.</p>
         </div>
-        <span className={`rounded-md px-2.5 py-1 text-[11px] font-semibold ${allCorrect ? "bg-[#ebf8f1] text-[#166534]" : "bg-[#f5f8ff] text-[#315a94]"}`}>
+        <span className={`rounded-md px-2.5 py-1 text-[12px] font-semibold ${allCorrect ? "bg-[#ebf8f1] text-[#166534]" : "bg-[#f5f8ff] text-[#315a94]"}`}>
           Precisión del flujo: {flowScore}%
         </span>
       </div>
@@ -2144,8 +2779,8 @@ function TransformerDragDemo({ accent }: { accent: string }) {
           const block = blockById[id] as FlowBlock;
           return (
             <div key={`target-${id}`} className="rounded-lg border border-dashed border-[#cfe0f4] bg-[#f8fbff] px-2 py-1.5 text-center">
-              <p className="text-[10px] font-bold text-[#5f7b9d]">Objetivo {idx + 1}</p>
-              <p className="text-[11px] font-semibold" style={{ color: block.color }}>
+              <p className="text-[11px] font-bold text-[#5f7b9d]">Objetivo {idx + 1}</p>
+              <p className="text-[12px] font-semibold" style={{ color: block.color }}>
                 {block.short}
               </p>
             </div>
@@ -2172,17 +2807,17 @@ function TransformerDragDemo({ accent }: { accent: string }) {
                 >
                   <div className="flex h-full flex-col">
                     <div className="mb-1.5 flex items-center justify-between">
-                      <span className="rounded-full border border-[#d4e2f5] bg-[#f8fbff] px-2 py-0.5 text-[10px] font-bold text-[#476890]">
+                      <span className="rounded-full border border-[#d4e2f5] bg-[#f8fbff] px-2 py-0.5 text-[11px] font-bold text-[#476890]">
                         {idx + 1}
                       </span>
-                      <span className="rounded-full px-1.5 py-0.5 text-[9px] font-bold text-white" style={{ background: block.color }}>
+                      <span className="rounded-full px-1.5 py-0.5 text-[11px] font-bold text-white" style={{ background: block.color }}>
                         {block.short}
                       </span>
                     </div>
                     <p className="text-[14px] font-extrabold leading-tight text-[#12305f]">{block.title}</p>
                     <p className="mt-1 text-[12px] leading-[1.3] text-[#5b7292]">{block.detail}</p>
                     <div className="mt-auto flex justify-end">
-                      <span className="rounded-full border border-[#bfd0e6] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#53759f]">
+                      <span className="rounded-full border border-[#bfd0e6] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#53759f]">
                         arrástrame
                       </span>
                     </div>
@@ -2241,7 +2876,7 @@ function PromptQualityDemo({ accent }: { accent: string }) {
           <p className="text-[18px] font-extrabold" style={{ color: accent }}>
             Prompt con contexto adecuado (ejemplo clínico)
           </p>
-          <span className="rounded-full border border-[#d5e3f6] bg-[#f8fbff] px-2.5 py-1 text-[11px] font-semibold text-[#4f6d95]">
+          <span className="rounded-full border border-[#d5e3f6] bg-[#f8fbff] px-2.5 py-1 text-[12px] font-semibold text-[#4f6d95]">
             Copiable y verificable
           </span>
         </div>
@@ -2305,7 +2940,7 @@ function PromptArchitectureLane({
         <p className="text-[13px] font-extrabold" style={{ color: active ? color : "#2c4b73" }}>
           {title}
         </p>
-        <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${active ? "bg-white text-[#1f3a64]" : "bg-[#f1f5fb] text-[#5a7598]"}`}>
+        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${active ? "bg-white text-[#1f3a64]" : "bg-[#f1f5fb] text-[#5a7598]"}`}>
           {active ? "Activo" : "Disponible"}
         </span>
       </div>
@@ -2321,7 +2956,7 @@ function PromptArchitectureLane({
             >
               <node.icon className="h-3.5 w-3.5" style={{ color }} />
               <p className="mt-0.5 text-[12px] font-bold leading-tight text-[#12305f]">{node.label}</p>
-              <p className="text-[10px] leading-tight text-[#5f7b9d]">{node.hint}</p>
+              <p className="text-[11px] leading-tight text-[#5f7b9d]">{node.hint}</p>
             </motion.div>
 
             {idx < nodes.length - 1 ? (
@@ -2392,7 +3027,7 @@ function MiniAgentArchitectDemo({ accent }: { accent: string }) {
           <button
             type="button"
             onClick={() => setMode("local")}
-            className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
+            className={`rounded-md border px-2.5 py-1 text-[12px] font-semibold transition ${
               mode === "local" ? "border-[#95b9ed] bg-[#eef5ff] text-[#1d4d89]" : "border-[#d6e2f2] bg-white text-[#5d7698]"
             }`}
           >
@@ -2401,7 +3036,7 @@ function MiniAgentArchitectDemo({ accent }: { accent: string }) {
           <button
             type="button"
             onClick={() => setMode("api")}
-            className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
+            className={`rounded-md border px-2.5 py-1 text-[12px] font-semibold transition ${
               mode === "api" ? "border-[#95b9ed] bg-[#eef5ff] text-[#1d4d89]" : "border-[#d6e2f2] bg-white text-[#5d7698]"
             }`}
           >
@@ -2423,7 +3058,7 @@ function MiniAgentArchitectDemo({ accent }: { accent: string }) {
               const value = profile[metric.key];
               return (
                 <div key={metric.key}>
-                  <div className="mb-0.5 flex items-center justify-between text-[11px] text-[#48658d]">
+                  <div className="mb-0.5 flex items-center justify-between text-[12px] text-[#48658d]">
                     <span>{metric.label}</span>
                     <span>{value}%</span>
                   </div>
@@ -2465,17 +3100,17 @@ function CodePromptCard({
         isPro ? "border-[#345a94] bg-[#112443]" : "border-[#2e4a7f] bg-[#0f1f3a]"
       }`}
     >
-      <div className="flex items-center justify-between border-b border-white/10 px-3 py-2">
+        <div className="flex items-center justify-between border-b border-white/10 px-3 py-2">
         <div className="flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-[#f87171]" />
           <span className="h-2.5 w-2.5 rounded-full bg-[#fbbf24]" />
           <span className="h-2.5 w-2.5 rounded-full bg-[#34d399]" />
         </div>
-        <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#93c5fd]">{title}</span>
+        <span className="font-mono text-[13px] uppercase tracking-[0.08em] text-[#93c5fd]">{title}</span>
       </div>
       <div className="px-3 py-2.5">
-        <p className="mb-1 font-mono text-[11px] text-[#7dd3fc]">prompt://neurologia/{isPro ? "pro" : "simple"}</p>
-        <p className="font-mono text-[13px] leading-[1.45] text-[#dbeafe] break-words">{content}</p>
+        <p className="mb-1 font-mono text-[13px] text-[#7dd3fc]">prompt://neurologia/{isPro ? "pro" : "simple"}</p>
+        <p className="font-mono text-[15px] leading-[1.45] text-[#dbeafe] break-words">{content}</p>
       </div>
     </motion.div>
   );
@@ -2485,7 +3120,7 @@ function HeroSlide({ slide }: { slide: DeckSlide }) {
   return (
     <motion.section
       variants={container}
-      initial="hidden"
+      initial={false}
       animate="show"
       className="relative h-full overflow-hidden rounded-[22px] border border-[#d2dbe8] shadow-[0_14px_34px_rgba(15,23,42,0.16)]"
     >
@@ -2495,27 +3130,27 @@ function HeroSlide({ slide }: { slide: DeckSlide }) {
       ) : null}
       <div className="absolute inset-0 bg-[linear-gradient(140deg,rgba(9,20,47,.92),rgba(14,28,58,.74),rgba(18,33,65,.58))]" />
       <div className="relative z-10 flex h-full flex-col justify-center px-8 md:px-12">
-        <motion.p variants={item} className="inline-flex w-fit items-center gap-2 rounded-full border border-[#93c5fd] bg-[#dbeafe]/20 px-3 py-1 text-xs font-extrabold uppercase tracking-[0.09em] text-[#e2e8f0]">
+        <motion.p variants={item} className="inline-flex w-fit items-center gap-2 rounded-full border border-[#93c5fd] bg-[#dbeafe]/20 px-4 py-1.5 text-[14px] font-extrabold uppercase tracking-[0.09em] text-[#e2e8f0]">
           <span className="h-2 w-2 rounded-full bg-[#60a5fa]" />
           {slide.section}
         </motion.p>
-        <motion.h1 variants={item} className="mt-5 max-w-5xl text-balance font-heading text-[48px] font-black leading-[1.06] tracking-[-0.02em] text-[#f8fafc]">
+        <motion.h1 variants={item} className="mt-5 max-w-5xl text-balance font-heading text-[clamp(3rem,5.6vw,5.2rem)] font-black leading-[1.04] tracking-[-0.02em] text-[#f8fafc]">
           {slide.title}
         </motion.h1>
-        <motion.p variants={item} className="mt-3 max-w-4xl text-[25px] leading-[1.2] text-[#dbe7ff]">
+        <motion.p variants={item} className="mt-3 max-w-4xl text-[clamp(1.65rem,2.45vw,2.35rem)] leading-[1.2] text-[#dbe7ff]">
           {renderEmphasisText(slide.subtitle, "#93c5fd")}
         </motion.p>
         {!!slide.chips?.length && (
           <motion.div variants={item} className="mt-4 flex flex-wrap gap-2">
             {slide.chips.map((chip) => (
-              <span key={chip} className="rounded-full border border-white/25 bg-white/10 px-3 py-1 text-sm font-semibold text-[#e6edf9]">
+              <span key={chip} className="rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-[17px] font-semibold text-[#e6edf9]">
                 {chip}
               </span>
             ))}
           </motion.div>
         )}
         {slide.author ? (
-          <motion.p variants={item} className="mt-4 text-[22px] font-bold text-[#e7efff]">
+          <motion.p variants={item} className="mt-5 text-[clamp(1.5rem,2.1vw,2.05rem)] font-bold text-[#e7efff]">
             {slide.author}
           </motion.p>
         ) : null}
@@ -2526,27 +3161,345 @@ function HeroSlide({ slide }: { slide: DeckSlide }) {
 
 function SplitSlide(props: DeckSlideRendererProps) {
   const { slide, buildStep } = props;
+  if (slide.id === "s38" || slide.id === "s39") {
+    return <WorkflowRealSlide {...props} />;
+  }
   const t = THEMES[slide.theme];
-  const compact = isDenseSlide(slide);
+  const inPromptingBlock = isPromptingBlockSlide(slide);
+  const isPromptExampleSlide = slide.id === "s26" || slide.id === "s27";
   const revealRight = buildStep >= 1;
   const supportItems = slide.support?.slice(0, 2) ?? [];
   const normalizedTitle = normalizeTextForMatch(slide.title);
+  const isIntroSlide = slide.id === "s02";
+  const isLlmLanguageSlide = slide.id === "s08";
+  const isFunctionMapSlide = slide.id === "s04m" || slide.id === "s04c";
+  const isPromptArchitectSlide = slide.id === "s29";
+  const isNonSequentialMapSlide = NON_SEQUENTIAL_MAP_IDS.has(slide.id);
+  const compact = isDenseSlide(slide) || inPromptingBlock || isNonSequentialMapSlide;
   const isEpistemicSlide = normalizedTitle.includes("alucinacion y falsa seguridad");
-  const splitIsTight = compact || isEpistemicSlide || (revealRight && (slide.bullets?.length ?? 0) >= 4);
-  const showSupport = supportItems.length > 0 && !splitIsTight;
-  const showCompactSupport = supportItems.length > 0 && splitIsTight;
+  const [isIntroImageOpen, setIsIntroImageOpen] = useState(false);
+
+  useEffect(() => {
+    setIsIntroImageOpen(false);
+  }, [slide.id]);
+
+  useEffect(() => {
+    if (!isIntroImageOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsIntroImageOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isIntroImageOpen]);
+  const splitIsTight =
+    isLlmLanguageSlide || isFunctionMapSlide || isNonSequentialMapSlide || isPromptArchitectSlide
+      ? false
+      : compact || inPromptingBlock || isEpistemicSlide || (revealRight && (slide.bullets?.length ?? 0) >= 4);
+  const showSupport = supportItems.length > 0 && !splitIsTight && !isNonSequentialMapSlide;
+  const showCompactSupport = supportItems.length > 0 && splitIsTight && !isNonSequentialMapSlide;
   const expandBulletPanel = !showSupport;
   const leftSpan = revealRight ? (splitIsTight ? "md:col-span-6" : "md:col-span-7") : "md:col-span-12";
   const rightSpan = splitIsTight ? "md:col-span-6" : "md:col-span-5";
   const supplement = SplitSupplement({ slide, accent: t.accent });
-  const fallbackDiagram = supplement ?? <MiniFlowDiagram bullets={slide.bullets} accent={t.accent} />;
-  const bullets = compactList(slide.bullets, 4, compact ? 12 : revealRight ? 14 : 18);
+  const fallbackDiagram =
+    supplement ??
+    <MiniFlowDiagram bullets={slide.bullets} accent={t.accent} title={isIntroSlide ? "Esquema operativo de uso" : "Esquema operativo"} />;
+  const slideBullets =
+    slide.id === "s09"
+      ? [
+          "Plausible: suena correcto, pero puede no tener sustento verificable.",
+          "Probable: integra contexto + evidencia + frecuencia esperada.",
+          "Contingente: posible en teoría, casi nulo para decidir en clínica.",
+          "Regla práctica: fluidez no basta; exige verificación externa.",
+        ]
+      : slide.bullets;
+  const bulletLimit = slide.id === "s24" ? 6 : 4;
+  const bullets = compactList(slideBullets, bulletLimit, compact ? 12 : revealRight ? 14 : 18);
+  const compactSupportWordLimit = isLlmLanguageSlide ? 18 : isPromptExampleSlide ? 22 : 10;
+  const regularSupportWordLimit = isLlmLanguageSlide ? 24 : isPromptExampleSlide ? 24 : 11;
+  const panelWordLimit = isPromptExampleSlide ? (compact ? 24 : 28) : (compact ? 14 : 18);
+  let promptBasicTitle = supportItems[0]?.title ?? "Prompt básico";
+  let promptBasicText = supportItems[0]?.text ?? "";
+  let promptStructuredTitle = supportItems[1]?.title ?? "Prompt estructurado";
+  let promptStructuredText = supportItems[1]?.text ?? "";
+
+  if (isPromptExampleSlide && slide.id === "s26") {
+    const source = supportItems[1]?.text ?? "";
+    const basicMatch = source.match(/Prompt b[aá]sico:\s*“([^”]+)”/i);
+    const improvedMatch = source.match(/Mejorado:\s*“([^”]+)”/i);
+    if (basicMatch?.[1]) {
+      promptBasicTitle = "Prompt básico";
+      promptBasicText = `“${basicMatch[1]}”`;
+    }
+    if (improvedMatch?.[1]) {
+      promptStructuredTitle = "Prompt mejorado";
+      promptStructuredText = `“${improvedMatch[1]}”`;
+    }
+  }
+
+  if (isIntroSlide) {
+    return (
+      <>
+        <SlideShell {...props}>
+          <div className="flex h-full min-h-0 flex-col">
+            <Title title={slide.title} subtitle={slide.subtitle} compact={compact} />
+            <LogoStrip logos={slide.logos} />
+            <motion.div variants={item} className="grid gap-3 md:grid-cols-12">
+              <div className={`${revealRight ? "md:col-span-7" : "md:col-span-12"} rounded-2xl border border-[#dfe7f3] bg-white p-3 shadow-[0_6px_18px_rgba(15,23,42,0.07)]`}>
+                <BulletList bullets={bullets} accent={t.accent} compact={compact} />
+              </div>
+              <StepReveal show={revealRight} className="md:col-span-5">
+                <SidePanel title={slide.panelTitle} text={compactText(slide.panelText, 20)} theme={t} compact={compact} />
+              </StepReveal>
+            </motion.div>
+
+            {!!supportItems.length && (
+              <motion.div variants={item} className="mt-2 grid gap-2 md:grid-cols-2">
+                {supportItems.map((s) => (
+                  <motion.div
+                    key={`${s.title}-${s.text}`}
+                    variants={item}
+                    className="rounded-xl border border-[#dce6f5] bg-white p-2.5 shadow-[0_4px_10px_rgba(15,23,42,0.05)]"
+                    style={{ boxShadow: `inset 4px 0 0 0 ${t.accent}` }}
+                  >
+                    <p className="text-[20px] font-extrabold" style={{ color: t.accent }}>
+                      {s.title}
+                    </p>
+                    <p className="mt-0.5 text-[18px] leading-[1.3] text-[#1f3a64]">
+                      {renderEmphasisText(compactText(s.text, 14), t.accent)}
+                    </p>
+                  </motion.div>
+                ))}
+              </motion.div>
+            )}
+
+            <motion.div variants={item} className="mt-2">
+              <button
+                type="button"
+                onClick={() => setIsIntroImageOpen(true)}
+                className="group relative h-[220px] w-full overflow-hidden rounded-2xl border border-[#dbe5f3] bg-[#f7fbff] text-left shadow-[0_6px_16px_rgba(15,23,42,0.06)] transition hover:shadow-[0_10px_22px_rgba(15,23,42,0.12)]"
+                title="Clic para ampliar imagen"
+              >
+                <Image
+                  src="/assets/imagenes/abstracts.png"
+                  alt="Resumen visual de abstracts en medicina"
+                  fill
+                  className="object-contain p-1.5"
+                  priority
+                  unoptimized
+                />
+                <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(9,23,48,0.02),rgba(9,23,48,0.26))]" />
+                <div className="absolute right-3 top-3 rounded-full border border-white/50 bg-[#0f284e]/70 px-2.5 py-1 text-[12px] font-semibold text-[#dbeaff] backdrop-blur-[1px]">
+                  Clic para ampliar
+                </div>
+                <div className="absolute bottom-2 left-3 right-3 rounded-lg border border-white/40 bg-[#0f284e]/72 px-3 py-2 backdrop-blur-[1px]">
+                  <p className="text-[16px] font-semibold leading-[1.3] text-[#dbeaff]">
+                    La discusión actual nace de evidencia en expansión: más abstracts, más velocidad, más necesidad de criterio clínico.
+                  </p>
+                </div>
+              </button>
+            </motion.div>
+          </div>
+        </SlideShell>
+
+        {isIntroImageOpen ? (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setIsIntroImageOpen(false)}
+            className="fixed inset-0 z-[120] bg-[#071328]/80 backdrop-blur-[2px]"
+          >
+            <div className="flex h-full w-full items-center justify-center p-6">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.96, y: 8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={{ duration: 0.22, ease: "easeOut" }}
+                onClick={(event) => event.stopPropagation()}
+                className="relative w-full max-w-[1400px] rounded-2xl border border-[#c7d8ef] bg-white p-3 shadow-[0_20px_46px_rgba(2,8,23,0.45)]"
+              >
+                <button
+                  type="button"
+                  onClick={() => setIsIntroImageOpen(false)}
+                  className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#d3e1f3] bg-[#f8fbff] text-[#244971] transition hover:bg-white"
+                  title="Cerrar"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+                <div className="relative h-[78vh] w-full overflow-hidden rounded-xl border border-[#d8e5f6] bg-[#f8fbff]">
+                  <Image
+                    src="/assets/imagenes/abstracts.png"
+                    alt="Resumen visual de abstracts en medicina (ampliado)"
+                    fill
+                    className="object-contain p-2"
+                    unoptimized
+                  />
+                </div>
+              </motion.div>
+            </div>
+          </motion.div>
+        ) : null}
+      </>
+    );
+  }
+
+  if (isPromptExampleSlide) {
+    return (
+      <SlideShell {...props}>
+        <div className="flex h-full min-h-0 flex-col">
+          <Title title={slide.title} subtitle={slide.subtitle} compact={compact} />
+          <LogoStrip logos={slide.logos} />
+
+          <motion.div variants={item} className="rounded-2xl border border-[#dfe7f3] bg-white p-3 shadow-[0_7px_18px_rgba(15,23,42,0.07)]">
+            <p className="text-[14px] font-bold uppercase tracking-[0.08em]" style={{ color: t.accent }}>
+              Ejemplo central: antes vs después
+            </p>
+            <div className={`mt-2.5 grid gap-2.5 ${revealRight ? "md:grid-cols-2" : "md:grid-cols-1"}`}>
+              <motion.div
+                variants={item}
+                className="rounded-xl border border-[#fdba74] bg-[#fff7ed] p-3"
+                style={{ boxShadow: "inset 0 3px 0 0 #d17a09" }}
+              >
+                <p className="text-[20px] font-extrabold text-[#b45309]">{promptBasicTitle}</p>
+                <pre className="mt-1.5 whitespace-pre-wrap rounded-lg border border-[#fed7aa] bg-white/80 p-2.5 font-mono text-[16px] leading-[1.35] text-[#7c3f0a]">
+{promptBasicText}
+                </pre>
+              </motion.div>
+
+              <StepReveal show={revealRight}>
+                <div
+                  className="h-full rounded-xl border border-[#93c5fd] bg-[#eff6ff] p-3"
+                  style={{ boxShadow: "inset 0 3px 0 0 #2f6cd7" }}
+                >
+                  <p className="text-[20px] font-extrabold text-[#1d4f90]">{promptStructuredTitle}</p>
+                  <pre className="mt-1.5 whitespace-pre-wrap rounded-lg border border-[#bfdbfe] bg-white/85 p-2.5 font-mono text-[15px] leading-[1.34] text-[#19477f]">
+{promptStructuredText}
+                  </pre>
+                </div>
+              </StepReveal>
+            </div>
+          </motion.div>
+
+          <motion.div variants={item} className="mt-2 grid gap-2.5 md:grid-cols-12">
+            <div className={`${revealRight ? "md:col-span-7" : "md:col-span-12"} rounded-2xl border border-[#dfe7f3] bg-white p-3 shadow-[0_6px_18px_rgba(15,23,42,0.07)]`}>
+              <BulletList bullets={bullets} accent={t.accent} compact={compact} />
+            </div>
+            <StepReveal show={revealRight} className="md:col-span-5">
+              <SidePanel title={slide.panelTitle} text={compactText(slide.panelText, 30)} theme={t} compact={compact} />
+            </StepReveal>
+          </motion.div>
+        </div>
+      </SlideShell>
+    );
+  }
+
+  if (isPromptArchitectSlide) {
+    const architectNodes = [
+      {
+        title: "Necesidad vaga",
+        detail: "Problema inicial sin formato operativo",
+        tone: "#6b7280",
+      },
+      {
+        title: "Brief estructurado",
+        detail: "Objetivo + contexto + salida esperada",
+        tone: "#d17a09",
+      },
+      {
+        title: "Criterios y límites",
+        detail: "Qué sí, qué no, y cómo validar",
+        tone: "#2f6cd7",
+      },
+      {
+        title: "Plantilla reusable",
+        detail: "Consistencia entre usuarios y corridas",
+        tone: "#0f9f74",
+      },
+    ];
+
+    return (
+      <SlideShell {...props}>
+        <div className="flex h-full min-h-0 flex-col">
+          <Title title={slide.title} subtitle={slide.subtitle} compact={compact} />
+          <LogoStrip logos={slide.logos} />
+
+          <motion.div variants={item} className="grid gap-3 md:grid-cols-12">
+            <div className="rounded-2xl border border-[#dfe7f3] bg-white p-3 shadow-[0_6px_18px_rgba(15,23,42,0.07)] md:col-span-7">
+              <BulletList bullets={bullets} accent={t.accent} compact={compact} />
+            </div>
+            <div className="md:col-span-5">
+              <SidePanel title={slide.panelTitle} text={compactText(slide.panelText, 24)} theme={t} compact={compact} />
+            </div>
+          </motion.div>
+
+          <motion.div variants={item} className="mt-2 rounded-2xl border border-[#dbe5f3] bg-white p-3.5 shadow-[0_6px_16px_rgba(15,23,42,0.06)]">
+            <p className="text-[15px] font-bold uppercase tracking-[0.08em]" style={{ color: t.accent }}>
+              Esquema operativo central
+            </p>
+            <div className="mt-2.5 grid gap-2.5 md:grid-cols-4">
+              {architectNodes.map((node, idx) => (
+                <motion.div
+                  key={`${node.title}-${idx}`}
+                  variants={item}
+                  className="relative rounded-xl border border-[#dbe5f3] bg-[#f8fbff] px-3 py-2.5"
+                  style={{ boxShadow: `inset 0 3px 0 0 ${node.tone}` }}
+                >
+                  <p className="text-[19px] font-extrabold leading-[1.15]" style={{ color: node.tone }}>
+                    {node.title}
+                  </p>
+                  <p className="mt-1 text-[15px] leading-[1.25] text-[#35557d]">{node.detail}</p>
+                  {idx < architectNodes.length - 1 ? (
+                    <ArrowRight className="absolute -right-3 top-1/2 hidden h-5 w-5 -translate-y-1/2 text-[#87a5cf] md:block" />
+                  ) : null}
+                </motion.div>
+              ))}
+            </div>
+            <div className="mt-2.5 h-1.5 rounded-full bg-[#dce8f8]">
+              <motion.div
+                className="h-full rounded-full"
+                style={{ background: t.accent }}
+                initial={{ width: "16%" }}
+                animate={{ width: "100%" }}
+                transition={{ duration: 0.7, ease: "easeOut" }}
+              />
+            </div>
+          </motion.div>
+
+          {!!supportItems.length && (
+            <motion.div variants={item} className="mt-2 grid gap-2 md:grid-cols-2">
+              {supportItems.map((s) => (
+                <motion.div
+                  key={`${s.title}-${s.text}`}
+                  variants={item}
+                  className="rounded-xl border border-[#dce6f5] bg-white p-3 shadow-[0_4px_10px_rgba(15,23,42,0.05)]"
+                  style={{ boxShadow: `inset 4px 0 0 0 ${t.accent}` }}
+                >
+                  <p className="text-[18px] font-extrabold" style={{ color: t.accent }}>
+                    {s.title}
+                  </p>
+                  <p className="mt-1 text-[16px] leading-[1.24] text-[#2a4a72]">
+                    {renderEmphasisText(compactText(s.text, 14), t.accent)}
+                  </p>
+                </motion.div>
+              ))}
+            </motion.div>
+          )}
+        </div>
+      </SlideShell>
+    );
+  }
+
   return (
     <SlideShell {...props}>
       <div className="flex h-full min-h-0 flex-col">
         <Title title={slide.title} subtitle={slide.subtitle} compact={compact} />
         <LogoStrip logos={slide.logos} />
-        <motion.div variants={item} className="grid min-h-0 flex-1 gap-3 md:grid-cols-12">
+        <motion.div
+          variants={item}
+          className={`grid min-h-0 ${isLlmLanguageSlide ? "" : "flex-1"} md:grid-cols-12 ${inPromptingBlock ? "gap-2.5" : "gap-3"}`}
+        >
           <div className={`flex min-h-0 flex-col gap-2 ${leftSpan}`}>
             <div
               className={`min-h-0 overflow-hidden rounded-2xl border border-[#dfe7f3] bg-white p-3 shadow-[0_6px_18px_rgba(15,23,42,0.07)] ${
@@ -2565,11 +3518,11 @@ function SplitSlide(props: DeckSlideRendererProps) {
                         className="rounded-lg border border-[#dce6f5] bg-[#f8fbff] px-2.5 py-2"
                         style={{ boxShadow: `inset 3px 0 0 0 ${t.accent}` }}
                       >
-                        <p className="text-[14px] font-bold leading-tight" style={{ color: t.accent }}>
+                        <p className="text-[16px] font-bold leading-tight" style={{ color: t.accent }}>
                           {s.title}
                         </p>
-                        <p className="mt-0.5 text-[12px] leading-[1.25] text-[#315379]">
-                          {renderEmphasisText(compactText(s.text, 10), t.accent)}
+                        <p className="mt-0.5 text-[15px] leading-[1.3] text-[#315379]">
+                          {renderEmphasisText(compactText(s.text, compactSupportWordLimit), t.accent)}
                         </p>
                       </div>
                     ))}
@@ -2583,22 +3536,162 @@ function SplitSlide(props: DeckSlideRendererProps) {
                   <motion.div
                     key={`${s.title}-${s.text}`}
                     variants={item}
-                    className="rounded-xl border border-[#dce6f5] bg-white p-2.5 shadow-[0_4px_10px_rgba(15,23,42,0.05)]"
+                    className={`rounded-xl border border-[#dce6f5] bg-white shadow-[0_4px_10px_rgba(15,23,42,0.05)] ${inPromptingBlock ? "p-2" : "p-2.5"}`}
                     style={{ boxShadow: `inset 4px 0 0 0 ${t.accent}` }}
                   >
-                    <p className="text-[16px] font-extrabold" style={{ color: t.accent }}>
+                    <p className={isLlmLanguageSlide ? "text-[19px] font-extrabold" : "text-[17px] font-extrabold"} style={{ color: t.accent }}>
                       {s.title}
                     </p>
-                    <p className="mt-0.5 text-[13px] leading-[1.2] text-[#1f3a64]">{renderEmphasisText(compactText(s.text, 11), t.accent)}</p>
+                    <p
+                      className={`mt-0.5 leading-[1.23] text-[#1f3a64] ${
+                        isLlmLanguageSlide
+                            ? "text-[17px]"
+                          : inPromptingBlock
+                            ? isPromptExampleSlide
+                              ? "text-[15px]"
+                              : "text-[14px]"
+                            : "text-[16px]"
+                       }`}
+                     >
+                      {renderEmphasisText(compactText(s.text, regularSupportWordLimit), t.accent)}
+                    </p>
                   </motion.div>
                 ))}
               </div>
             )}
           </div>
           <StepReveal show={revealRight} className={`min-h-0 min-w-0 ${rightSpan}`}>
-            <div className="flex h-full min-h-0 flex-col gap-2">
-              <SidePanel title={slide.panelTitle} text={compactText(slide.panelText, compact ? 14 : 18)} theme={t} compact={compact} />
-              <div className="min-h-0 flex-1">{fallbackDiagram}</div>
+            <div className={`flex h-full min-h-0 flex-col ${inPromptingBlock ? "gap-1.5" : "gap-2"}`}>
+              <SidePanel title={slide.panelTitle} text={compactText(slide.panelText, panelWordLimit)} theme={t} compact={compact} />
+              {!isLlmLanguageSlide && !isFunctionMapSlide && !isNonSequentialMapSlide ? (
+                <div className="min-h-0 flex-1">{fallbackDiagram}</div>
+              ) : null}
+              {slide.id === "s29" ? (
+                <motion.div
+                  variants={item}
+                  className="mt-auto rounded-xl border border-[#dbe5f3] bg-white px-3 py-2.5 shadow-[0_4px_10px_rgba(15,23,42,0.05)]"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div className="relative h-10 w-10 overflow-hidden rounded-lg border border-[#d8e3f4] bg-[#f8fbff]">
+                      <Image src="/assets/logos/gemini.png" alt="Gemini" fill className="object-contain p-1.5" />
+                    </div>
+                    <p className="text-[20px] font-extrabold text-[#1e4f9a]">Gemas</p>
+                  </div>
+                </motion.div>
+              ) : null}
+            </div>
+          </StepReveal>
+        </motion.div>
+        {isLlmLanguageSlide || isFunctionMapSlide || isNonSequentialMapSlide ? (
+          <StepReveal show={revealRight} className="mt-2 min-h-0 flex-1">
+            <div className="h-full">{fallbackDiagram}</div>
+          </StepReveal>
+        ) : null}
+      </div>
+    </SlideShell>
+  );
+}
+
+function WorkflowRealSlide(props: DeckSlideRendererProps) {
+  const { slide, buildStep } = props;
+  const t = THEMES[slide.theme];
+  const revealRight = buildStep >= 1;
+  const isPartOne = slide.id === "s38";
+  const supportItems = slide.support?.slice(0, 2) ?? [];
+
+  const stages = isPartOne
+    ? [
+        { n: "1", t: "Definir output", d: "Producto final concreto" },
+        { n: "2", t: "Elegir herramienta", d: "Por función, no por moda" },
+        { n: "3", t: "Cargar contexto", d: "Fuentes y límites" },
+        { n: "4", t: "Formato útil", d: "Tabla/checklist accionable" },
+      ]
+    : [
+        { n: "1", t: "Iterar", d: "Refinar precisión y aplicabilidad" },
+        { n: "2", t: "Verificar", d: "Lógica + referencias + límites" },
+        { n: "3", t: "Convertir", d: "De texto a herramienta" },
+        { n: "4", t: "Entregar", d: "Solo si es usable y verificable" },
+      ];
+
+  const badInput = isPartOne
+    ? "Necesito información sobre ACV."
+    : "Aquí está la primera salida; dame algo mejor.";
+  const goodInput = isPartOne
+    ? "Construye tabla diferencial de ACV isquémico vs hemorrágico para R1 (8 filas, red flags, errores frecuentes y fuentes)."
+    : "Refina la tabla de ACV: corrige sesgos, marca incertidumbre y entrega versión final con columnas verificables.";
+
+  const progress = revealRight ? 100 : 62;
+
+  return (
+    <SlideShell {...props}>
+      <div className="flex h-full min-h-0 flex-col">
+        <Title title={slide.title} subtitle={slide.subtitle} compact />
+        <motion.div variants={item} className="grid min-h-0 flex-1 gap-3 md:grid-cols-12">
+          <div className={`${revealRight ? "md:col-span-7" : "md:col-span-12"} flex min-h-0 flex-col gap-2.5`}>
+            <motion.div variants={item} className="rounded-2xl border border-[#dfe7f3] bg-white p-3 shadow-[0_6px_18px_rgba(15,23,42,0.07)]">
+              <p className="text-[15px] font-bold uppercase tracking-[0.08em]" style={{ color: t.accent }}>
+                Pipeline operativo
+              </p>
+              <div className="mt-2 grid gap-2 md:grid-cols-4">
+                {stages.map((stage, idx) => (
+                  <div
+                    key={`${stage.n}-${stage.t}`}
+                    className="rounded-xl border border-[#dbe6f5] bg-[#f8fbff] p-2.5"
+                    style={{ boxShadow: `inset 0 3px 0 0 ${t.accent}` }}
+                  >
+                    <p className="text-[13px] font-bold uppercase tracking-[0.08em] text-[#6482a8]">Paso {stage.n}</p>
+                    <p className="mt-0.5 text-[18px] font-extrabold leading-tight text-[#0f284e]">{stage.t}</p>
+                    <p className="mt-0.5 text-[16px] leading-[1.3] text-[#36587f]">{stage.d}</p>
+                    {idx < stages.length - 1 ? <ArrowRight className="mt-1 h-4 w-4 text-[#84a4cf]" /> : null}
+                  </div>
+                ))}
+              </div>
+              <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-[#dce7f6]">
+                <motion.div
+                  className="h-full rounded-full"
+                  style={{ background: `linear-gradient(90deg, ${t.accent}, #2f6cd7)` }}
+                  initial={{ width: "18%" }}
+                  animate={{ width: `${progress}%` }}
+                  transition={{ duration: 0.6, ease: "easeOut" }}
+                />
+              </div>
+            </motion.div>
+
+            {!!supportItems.length && (
+              <motion.div variants={item} className="grid gap-2 md:grid-cols-2">
+                {supportItems.map((s) => (
+                  <div key={`${s.title}-${s.text}`} className="rounded-xl border border-[#dce6f5] bg-white p-2.5" style={{ boxShadow: `inset 4px 0 0 0 ${t.accent}` }}>
+                    <p className="text-[18px] font-extrabold" style={{ color: t.accent }}>
+                      {s.title}
+                    </p>
+                    <p className="mt-0.5 text-[16px] leading-[1.3] text-[#1f3a64]">{renderEmphasisText(compactText(s.text, 16), t.accent)}</p>
+                  </div>
+                ))}
+              </motion.div>
+            )}
+          </div>
+
+          <StepReveal show={revealRight} className="min-h-0 min-w-0 md:col-span-5">
+            <div className="flex h-full min-h-0 flex-col gap-2.5">
+              <SidePanel title={slide.panelTitle} text={compactText(slide.panelText, 26)} theme={t} />
+              <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-3">
+                <p className="text-[15px] font-bold uppercase tracking-[0.08em]" style={{ color: t.accent }}>
+                  Ejemplo real (antes vs después)
+                </p>
+                <div className="mt-2 space-y-2">
+                  <CodePromptCard title="Input pobre" content={badInput} tone="simple" />
+                  <CodePromptCard title="Input útil" content={goodInput} tone="pro" />
+                </div>
+              </motion.div>
+              <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-[#f8fbff] p-3">
+                <p className="text-[15px] font-bold uppercase tracking-[0.08em]" style={{ color: t.accent }}>
+                  Qué cambia
+                </p>
+                <p className="mt-1.5 flex items-start gap-2 text-[17px] leading-[1.32] text-[#23466f]">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2f6cd7]" />
+                  <span>Pasas de texto decorativo a salida accionable, verificable y reutilizable.</span>
+                </p>
+              </motion.div>
             </div>
           </StepReveal>
         </motion.div>
@@ -2610,75 +3703,209 @@ function SplitSlide(props: DeckSlideRendererProps) {
 function TriadSlide(props: DeckSlideRendererProps) {
   const { slide } = props;
   const compact = isDenseSlide(slide);
+  const isMedicineImpactSlide = slide.id === "s03";
+  const showInsightPanel = Boolean(slide.insight) && !isMedicineImpactSlide;
+  const items = (slide.items ?? []).slice(0, 3);
+  const impactWeights = [38, 34, 28];
+  const [expandedRefImage, setExpandedRefImage] = useState<{ src: string; label: string } | null>(null);
+
+  useEffect(() => {
+    setExpandedRefImage(null);
+  }, [slide.id]);
+
+  useEffect(() => {
+    if (!expandedRefImage) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setExpandedRefImage(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [expandedRefImage]);
+
   return (
-    <SlideShell {...props}>
-      <Title title={slide.title} subtitle={slide.subtitle} compact={compact} />
-      <div className="flex h-full min-h-0 flex-col gap-3">
-        <motion.div variants={item} className="grid gap-3 md:grid-cols-3 md:items-start">
-          {(slide.items ?? []).map((it) => (
-            <motion.div
-              key={`${it.n}-${it.t}`}
-              variants={item}
-              className="rounded-2xl border border-[#dbe5f2] bg-white p-4 shadow-[0_5px_14px_rgba(15,23,42,0.05)]"
-            >
-              <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl text-2xl font-black text-white" style={{ background: it.c }}>
-                {it.n}
-              </div>
-              <h4 className="text-[30px] font-extrabold leading-tight text-[#0b1f44]">{it.t}</h4>
-              <p className="mt-2 text-[22px] leading-[1.35] text-[#315379]">{renderEmphasisText(compactText(it.d, 16), "#2f6cd7")}</p>
-            </motion.div>
-          ))}
-        </motion.div>
-        <div className="grid flex-1 gap-3 md:grid-cols-7">
-          {slide.insight ? (
-            <motion.div variants={item} className="rounded-xl border border-[#dbe5f2] bg-white p-4 text-[19px] leading-[1.35] text-[#2b4b75] md:col-span-3">
-              <span className="font-extrabold text-[#2f6cd7]">Insight: </span>
-              {renderEmphasisText(compactText(slide.insight, 26), "#2f6cd7")}
-            </motion.div>
-          ) : null}
-          <motion.div variants={item} className={`${slide.insight ? "md:col-span-4" : "md:col-span-7"} rounded-xl border border-[#dbe5f2] bg-white p-4`}>
-            <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-[#2f6cd7]">Esquema de impacto</p>
-            <div className="mt-3 grid gap-2 md:grid-cols-3">
-              {(slide.items ?? []).map((it, idx) => (
-                <div key={`impact-${it.n}-${idx}`} className="rounded-lg border border-[#dde8f6] bg-[#f8fbff] px-3 py-2">
-                  <p className="text-[12px] font-bold" style={{ color: it.c }}>
-                    Pilar {it.n}
-                  </p>
-                  <p className="mt-1 text-[13px] font-semibold text-[#22456f]">{compactText(it.t, 4)}</p>
-                </div>
-              ))}
-            </div>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#dce7f6]">
+    <>
+      <SlideShell {...props}>
+        <div className="flex h-full min-h-0 flex-col gap-3">
+          <Title title={slide.title} subtitle={slide.subtitle} compact={compact} />
+          <motion.div variants={item} className="grid gap-3 md:grid-cols-3">
+            {items.map((it) => (
               <motion.div
-                className="h-full rounded-full bg-[linear-gradient(90deg,#2f6cd7,#0f9f74,#f59e0b)]"
-                initial={{ width: "8%" }}
-                animate={{ width: "100%" }}
-                transition={{ duration: 1.2, ease: "easeOut" }}
-              />
-            </div>
+                key={`${it.n}-${it.t}`}
+                variants={item}
+                className="rounded-2xl border border-[#dbe5f2] bg-white p-4 shadow-[0_5px_14px_rgba(15,23,42,0.05)]"
+              >
+                <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl text-2xl font-black text-white" style={{ background: it.c }}>
+                  {it.n}
+                </div>
+                <h4 className="text-[30px] font-extrabold leading-tight text-[#0b1f44]">{it.t}</h4>
+                <p className="mt-2 text-[22px] leading-[1.35] text-[#315379]">{renderEmphasisText(compactText(it.d, 16), "#2f6cd7")}</p>
+              </motion.div>
+            ))}
           </motion.div>
+          <div className="grid gap-3 md:grid-cols-12">
+            {showInsightPanel ? (
+              <motion.div variants={item} className="rounded-xl border border-[#dbe5f2] bg-white p-4 md:col-span-5">
+                <p className="text-[22px] font-extrabold text-[#2f6cd7]">Insight clínico</p>
+                <p className="mt-1.5 text-[21px] leading-[1.32] text-[#2b4b75]">
+                  {renderEmphasisText(compactText(slide.insight, 30), "#2f6cd7")}
+                </p>
+                <div className="mt-3 grid gap-2 md:grid-cols-1">
+                  {items.map((it) => (
+                    <div key={`tag-${it.n}`} className="rounded-lg border border-[#dbe6f5] bg-[#f8fbff] px-3 py-2">
+                      <p className="text-[13px] font-bold uppercase tracking-[0.07em]" style={{ color: it.c }}>
+                        Pilar {it.n}
+                      </p>
+                      <p className="text-[16px] font-semibold text-[#23466f]">{compactText(it.t, 5)}</p>
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            ) : null}
+
+            {isMedicineImpactSlide ? (
+              <motion.div variants={item} className={`${showInsightPanel ? "md:col-span-7" : "md:col-span-12"} rounded-xl border border-[#dbe5f2] bg-white p-4`}>
+                <p className="text-[14px] font-bold uppercase tracking-[0.08em] text-[#2f6cd7]">Referencias visuales (clic para ampliar)</p>
+                <div className="mt-2.5 grid gap-2.5 md:grid-cols-2">
+                  {[
+                    { src: "/assets/imagenes/new-england-1.png", label: "New England 1" },
+                    { src: "/assets/imagenes/new-england-2.png", label: "New England 2" },
+                  ].map((refImg) => (
+                    <button
+                      key={refImg.src}
+                      type="button"
+                      onClick={() => setExpandedRefImage(refImg)}
+                      className="group rounded-lg border border-[#dbe5f3] bg-[#f8fbff] p-2 text-left transition hover:border-[#9cbbee] hover:shadow-[0_8px_18px_rgba(15,23,42,0.1)]"
+                      aria-label={`Abrir ${refImg.label}`}
+                    >
+                      <div className="relative h-[180px] overflow-hidden rounded-md border border-[#d7e4f5] bg-white">
+                        <Image
+                          src={refImg.src}
+                          alt={refImg.label}
+                          fill
+                          className="object-contain p-1"
+                          unoptimized
+                        />
+                      </div>
+                      <p className="mt-1.5 text-[14px] font-semibold text-[#2d507c] group-hover:text-[#1f3f69]">{refImg.label}</p>
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 text-[17px] leading-[1.32] text-[#3f6088]">Secciones de journal dedicadas exclusivamente a IA.</p>
+              </motion.div>
+            ) : (
+              <motion.div variants={item} className={`${showInsightPanel ? "md:col-span-7" : "md:col-span-12"} rounded-xl border border-[#dbe5f2] bg-white p-4`}>
+                <p className="text-[14px] font-bold uppercase tracking-[0.08em] text-[#2f6cd7]">Esquema de impacto</p>
+                <div className="mt-2.5 flex items-center gap-2">
+                  {items.map((it, idx) => (
+                    <Fragment key={`impact-node-${it.n}-${idx}`}>
+                      <div className="flex-1 rounded-lg border border-[#dde8f6] bg-[#f8fbff] px-3 py-2.5">
+                        <p className="text-[13px] font-bold" style={{ color: it.c }}>
+                          Pilar {it.n}
+                        </p>
+                        <p className="mt-0.5 text-[17px] font-semibold text-[#22456f]">{compactText(it.t, 4)}</p>
+                      </div>
+                      {idx < items.length - 1 ? <ArrowRight className="h-5 w-5 shrink-0 text-[#87a5cf]" /> : null}
+                    </Fragment>
+                  ))}
+                </div>
+                <div className="mt-3 space-y-2">
+                  {items.map((it, idx) => (
+                    <div key={`impact-bar-${it.n}-${idx}`} className="rounded-lg border border-[#dbe6f5] bg-[#f8fbff] px-2.5 py-2">
+                      <div className="mb-1 flex items-center justify-between">
+                        <p className="text-[14px] font-semibold text-[#2a4b74]">{compactText(it.t, 6)}</p>
+                        <p className="text-[13px] font-bold" style={{ color: it.c }}>
+                          {impactWeights[idx] ?? 0}%
+                        </p>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-[#dce7f6]">
+                        <motion.div
+                          className="h-full rounded-full"
+                          style={{ background: it.c }}
+                          initial={{ width: "8%" }}
+                          animate={{ width: `${impactWeights[idx] ?? 0}%` }}
+                          transition={{ duration: 0.65 + idx * 0.1, ease: "easeOut" }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </div>
         </div>
-      </div>
-    </SlideShell>
+      </SlideShell>
+
+      {expandedRefImage ? (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={() => setExpandedRefImage(null)}
+          className="fixed inset-0 z-[120] bg-[#071328]/80 backdrop-blur-[2px]"
+        >
+          <div className="flex h-full w-full items-center justify-center p-6">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ duration: 0.22, ease: "easeOut" }}
+              onClick={(event) => event.stopPropagation()}
+              className="relative w-full max-w-[1400px] rounded-2xl border border-[#c7d8ef] bg-white p-3 shadow-[0_20px_46px_rgba(2,8,23,0.45)]"
+            >
+              <button
+                type="button"
+                onClick={() => setExpandedRefImage(null)}
+                className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#d3e1f3] bg-[#f8fbff] text-[#244971] transition hover:bg-white"
+                title="Cerrar"
+              >
+                <X className="h-5 w-5" />
+              </button>
+              <div className="relative h-[78vh] w-full overflow-hidden rounded-xl border border-[#d8e5f6] bg-[#f8fbff]">
+                <Image
+                  src={expandedRefImage.src}
+                  alt={`${expandedRefImage.label} (ampliado)`}
+                  fill
+                  className="object-contain p-2"
+                  unoptimized
+                />
+              </div>
+            </motion.div>
+          </div>
+        </motion.div>
+      ) : null}
+    </>
   );
 }
 
 function QuoteSlide(props: DeckSlideRendererProps) {
   const { slide } = props;
   const t = THEMES[slide.theme];
-  const compact = isDenseSlide(slide);
+  const inPromptingBlock = isPromptingBlockSlide(slide);
+  const compact = isDenseSlide(slide) || inPromptingBlock;
   return (
     <SlideShell {...props}>
       <div className="flex h-full min-h-0 items-center">
-        <motion.div variants={item} className="w-full rounded-2xl border border-[#dfe7f3] bg-white p-10 shadow-[0_6px_18px_rgba(15,23,42,0.07)]">
-          <p className="text-6xl leading-none" style={{ color: t.accent }}>
+        <motion.div
+          variants={item}
+          className={`w-full rounded-2xl border border-[#dfe7f3] bg-white shadow-[0_6px_18px_rgba(15,23,42,0.07)] ${inPromptingBlock ? "p-8 md:p-9" : "p-10"}`}
+        >
+          <p className={`${inPromptingBlock ? "text-5xl" : "text-6xl"} leading-none`} style={{ color: t.accent }}>
             &ldquo;
           </p>
-          <h2 className={`mt-2 text-balance font-heading font-black leading-[1.08] tracking-[-0.02em] text-[#0b1f44] ${compact ? "text-[56px]" : "text-[64px]"}`}>
+          <h2
+            className={`mt-2 text-balance font-heading font-black leading-[1.08] tracking-[-0.02em] text-[#0b1f44] ${
+              inPromptingBlock ? "text-[50px] md:text-[56px]" : compact ? "text-[56px]" : "text-[64px]"
+            }`}
+          >
             {slide.title}
           </h2>
-          <p className="mt-3 text-[34px] leading-[1.25] text-[#4f6d95]">{renderEmphasisText(compactText(slide.subtitle, 18), t.accent)}</p>
-          {slide.caption ? <p className="mt-4 text-[24px] text-[#6e86aa]">{renderEmphasisText(compactText(slide.caption, 18), t.accent)}</p> : null}
+          <p className={`${inPromptingBlock ? "mt-2.5 text-[30px]" : "mt-3 text-[34px]"} leading-[1.25] text-[#4f6d95]`}>
+            {renderEmphasisText(compactText(slide.subtitle, inPromptingBlock ? 16 : 18), t.accent)}
+          </p>
+          {slide.caption ? (
+            <p className={`${inPromptingBlock ? "mt-3 text-[21px]" : "mt-4 text-[24px]"} text-[#6e86aa]`}>
+              {renderEmphasisText(compactText(slide.caption, inPromptingBlock ? 14 : 18), t.accent)}
+            </p>
+          ) : null}
         </motion.div>
       </div>
     </SlideShell>
@@ -2696,64 +3923,112 @@ function WorkflowQualityChainSlide(props: DeckSlideRendererProps) {
     { label: "Contexto", detail: "fuentes + límites explícitos", icon: BookOpen, tone: "#7c3aed" },
     { label: "Verificación", detail: "cruce externo obligatorio", icon: ShieldAlert, tone: "#0f9f74" },
   ];
+  const rubricInputs = {
+    objetivoDefinido: 94,
+    contextoVerificable: 88,
+    cruceExterno: 90,
+    encajeFlujo: 82,
+    salidaAccionable: 86,
+  };
   const qualityMetrics = [
-    { label: "Trazabilidad", value: 92, tone: "#2f6cd7" },
-    { label: "Seguridad", value: 88, tone: "#0f9f74" },
-    { label: "Aplicabilidad", value: 84, tone: "#7c3aed" },
-  ];
+    {
+      label: "Trazabilidad",
+      tone: "#2f6cd7",
+      parts: [
+        { label: "Objetivo", value: rubricInputs.objetivoDefinido, weight: 0.45 },
+        { label: "Contexto", value: rubricInputs.contextoVerificable, weight: 0.35 },
+        { label: "Verificación", value: rubricInputs.cruceExterno, weight: 0.2 },
+      ],
+    },
+    {
+      label: "Seguridad",
+      tone: "#0f9f74",
+      parts: [
+        { label: "Verificación", value: rubricInputs.cruceExterno, weight: 0.5 },
+        { label: "Contexto", value: rubricInputs.contextoVerificable, weight: 0.3 },
+        { label: "Objetivo", value: rubricInputs.objetivoDefinido, weight: 0.2 },
+      ],
+    },
+    {
+      label: "Aplicabilidad",
+      tone: "#7c3aed",
+      parts: [
+        { label: "Flujo", value: rubricInputs.encajeFlujo, weight: 0.45 },
+        { label: "Salida", value: rubricInputs.salidaAccionable, weight: 0.35 },
+        { label: "Contexto", value: rubricInputs.contextoVerificable, weight: 0.2 },
+      ],
+    },
+  ].map((metric) => ({
+    ...metric,
+    value: Math.round(metric.parts.reduce((acc, part) => acc + part.value * part.weight, 0)),
+  }));
 
   return (
     <SlideShell {...props}>
       <div className="flex h-full min-h-0 flex-col">
         <Title title={slide.title} subtitle={slide.subtitle} compact />
 
-        <motion.div variants={item} className="grid min-h-0 flex-1 gap-3 md:grid-cols-12">
+        <motion.div variants={item} className="grid gap-3 md:grid-cols-12">
           <motion.div
             variants={item}
-            className="relative min-h-0 rounded-2xl border border-[#dbe5f3] bg-white p-3 shadow-[0_8px_18px_rgba(15,23,42,0.06)] md:col-span-8"
+            className="relative rounded-2xl border border-[#dbe5f3] bg-white p-3 shadow-[0_8px_18px_rgba(15,23,42,0.06)] md:col-span-8"
           >
             <div className="mb-2 flex items-center justify-between gap-2">
-              <p className="text-[16px] font-extrabold" style={{ color: t.accent }}>
+              <p className="text-[17px] font-extrabold" style={{ color: t.accent }}>
                 Pipeline operativo en 6 fases
               </p>
-              <span className="rounded-full border border-[#d6e2f2] bg-[#f8fbff] px-2.5 py-1 text-[11px] font-semibold text-[#55739a]">
+              <span className="rounded-full border border-[#d6e2f2] bg-[#f8fbff] px-2.5 py-1 text-[13px] font-semibold text-[#55739a]">
                 Del brief al producto verificable
               </span>
             </div>
 
-            <div className="pointer-events-none absolute left-8 right-8 top-[72px] hidden h-[2px] rounded-full bg-[#dbe6f6] md:block" />
-            <motion.div
-              className="pointer-events-none absolute left-8 top-[72px] hidden h-[2px] rounded-full md:block"
-              style={{ background: `linear-gradient(90deg, ${t.accent}, #7aaaf0)` }}
-              initial={{ width: 0, opacity: 0.7 }}
-              animate={{ width: "calc(100% - 64px)", opacity: 1 }}
-              transition={{ duration: 0.6, ease: "easeOut" }}
-            />
-
-            <div className="grid min-h-0 grid-cols-2 gap-2.5 md:grid-cols-3">
+            <div className="rounded-xl border border-[#dbe5f3] bg-[#f8fbff] p-2.5">
+              <div className="grid min-h-0 grid-cols-2 gap-2.5 md:grid-cols-3">
               {steps.map((step, idx) => {
                 const tone = stepTones[idx % stepTones.length];
                 return (
                   <motion.div
                     key={`${step.t}-${idx}`}
                     variants={item}
-                    className="rounded-xl border border-[#dbe5f3] bg-[linear-gradient(180deg,#ffffff,#f7fbff)] p-2.5"
+                    className="rounded-xl border border-[#dbe5f3] bg-[linear-gradient(180deg,#ffffff,#f7fbff)] p-3"
                     style={{ boxShadow: `inset 0 3px 0 0 ${tone}` }}
                   >
-                    <div className="mb-1.5 flex items-center justify-between">
+                    <div className="mb-1.5 flex items-center gap-2">
                       <span
-                        className="flex h-7 w-7 items-center justify-center rounded-full border text-[15px] font-extrabold"
+                        className="flex h-7 w-7 items-center justify-center rounded-full border text-[14px] font-extrabold"
                         style={{ borderColor: `${tone}88`, background: `${tone}1A`, color: tone }}
                       >
                         {idx + 1}
                       </span>
-                      <ArrowRight className="h-4 w-4 text-[#88a3c9]" />
+                      <span className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: tone }}>
+                        Fase {idx + 1}
+                      </span>
                     </div>
-                    <p className="text-[17px] font-extrabold leading-tight text-[#0f2b54]">{step.t}</p>
-                    <p className="mt-1 text-[15px] leading-[1.24] text-[#57739a]">{renderEmphasisText(compactText(step.s, 6), tone)}</p>
+                    <p className="text-[20px] font-extrabold leading-tight text-[#0f2b54]">{step.t}</p>
+                    <p className="mt-1 text-[17px] leading-[1.24] text-[#57739a]">{renderEmphasisText(compactText(step.s, 7), tone)}</p>
                   </motion.div>
                 );
               })}
+              </div>
+            </div>
+
+            <div className="mt-2.5 grid gap-2 md:grid-cols-2">
+              <div className="rounded-lg border border-[#dbe6f5] bg-[#f8fbff] px-2.5 py-2">
+                  <p className="text-[14px] font-bold uppercase tracking-[0.08em]" style={{ color: t.accent }}>
+                  Caso de entrada
+                </p>
+                  <p className="mt-0.5 text-[17px] leading-[1.3] text-[#2b4b74]">
+                  “Debilidad aguda + disartria en guardia: necesito diferencial usable en 3 minutos.”
+                </p>
+              </div>
+              <div className="rounded-lg border border-[#dbe6f5] bg-[#f8fbff] px-2.5 py-2">
+                  <p className="text-[14px] font-bold uppercase tracking-[0.08em]" style={{ color: t.accent }}>
+                  Salida esperada
+                </p>
+                  <p className="mt-0.5 text-[17px] leading-[1.3] text-[#2b4b74]">
+                  Tabla priorizada + banderas rojas + límites de certeza + qué verificar en guía.
+                </p>
+              </div>
             </div>
           </motion.div>
 
@@ -2772,7 +4047,7 @@ function WorkflowQualityChainSlide(props: DeckSlideRendererProps) {
             </motion.div>
 
             <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-3">
-              <p className="text-[14px] font-extrabold uppercase tracking-[0.08em]" style={{ color: t.accent }}>
+              <p className="text-[15px] font-extrabold uppercase tracking-[0.08em]" style={{ color: t.accent }}>
                 Controles críticos
               </p>
               <div className="mt-2 space-y-2">
@@ -2780,24 +4055,25 @@ function WorkflowQualityChainSlide(props: DeckSlideRendererProps) {
                   <div key={control.label} className="rounded-lg border border-[#dbe5f3] bg-[#f8fbff] p-2">
                     <div className="flex items-center gap-2">
                       <control.icon className="h-4 w-4" style={{ color: control.tone }} />
-                      <p className="text-[15px] font-extrabold" style={{ color: control.tone }}>
+                      <p className="text-[17px] font-extrabold" style={{ color: control.tone }}>
                         {control.label}
                       </p>
                     </div>
-                    <p className="mt-0.5 text-[14px] leading-[1.25] text-[#4f6d95]">{control.detail}</p>
+                    <p className="mt-0.5 text-[16px] leading-[1.3] text-[#4f6d95]">{control.detail}</p>
                   </div>
                 ))}
               </div>
             </motion.div>
 
             <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-[#f8fbff] p-2.5">
-              <p className="text-[13px] font-extrabold text-[#2f6cd7]">Indicador de calidad operacional</p>
+              <p className="text-[14px] font-extrabold text-[#2f6cd7]">Indicador de calidad operacional (rúbrica visible)</p>
+              <p className="mt-0.5 text-[12px] leading-[1.25] text-[#5d789e]">Cálculo del caso ejemplo: Σ(peso × componente), escala 0-100.</p>
               <div className="mt-1.5 space-y-1.5">
                 {qualityMetrics.map((metric) => (
-                  <div key={metric.label}>
-                    <div className="mb-0.5 flex items-center justify-between text-[12px] text-[#4f6d95]">
-                      <span>{metric.label}</span>
-                      <span>{metric.value}%</span>
+                  <div key={metric.label} className="rounded-lg border border-[#dce7f6] bg-white px-2 py-1.5">
+                    <div className="mb-0.5 flex items-center justify-between text-[13px] text-[#4f6d95]">
+                      <span className="font-semibold">{metric.label}</span>
+                      <span className="font-bold">{metric.value}%</span>
                     </div>
                     <div className="h-1.5 rounded-full bg-[#dbe8f7]">
                       <motion.div
@@ -2807,6 +4083,16 @@ function WorkflowQualityChainSlide(props: DeckSlideRendererProps) {
                         animate={{ width: `${metric.value}%` }}
                         transition={{ duration: 0.45, ease: "easeOut" }}
                       />
+                    </div>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {metric.parts.map((part) => (
+                        <span
+                          key={`${metric.label}-${part.label}`}
+                          className="rounded-full border border-[#dbe5f3] bg-[#f8fbff] px-1.5 py-0.5 text-[11px] font-medium text-[#5a769b]"
+                        >
+                          {part.label} {part.value} × {Math.round(part.weight * 100)}%
+                        </span>
+                      ))}
                     </div>
                   </div>
                 ))}
@@ -2851,12 +4137,62 @@ function PipelineSlide(props: DeckSlideRendererProps) {
   const compact = isDenseSlide(slide);
   const normalizedTitle = normalizeTextForMatch(slide.title);
   const isQualityWorkflowSlide = slide.id === "s40" || normalizedTitle.includes("cadena completa de calidad");
+  const isRosenblattSlide = slide.id === "s08b";
+  const isCnnPipelineSlide = slide.id === "s21";
   const steps = slide.steps ?? [];
   const hasSecondaryReveal = slide.id === "s31";
   const showSecondary = !hasSecondaryReveal || buildStep >= 1;
 
   if (isQualityWorkflowSlide) {
     return <WorkflowQualityChainSlide {...props} />;
+  }
+  if (slide.id === "s06") {
+    return <LifecycleSliderSlide {...props} />;
+  }
+  if (slide.id === "s23") {
+    const highlights = slide.bottom ?? [];
+    const focusCards = highlights.slice(0, 2);
+    const lesson = highlights[2];
+    const summaryBullets = [
+      "Las métricas offline miden capacidad del modelo, pero no garantizan adopción clínica.",
+      "El impacto real aparece cuando integración, supervisión y fricción operativa están bien diseñadas.",
+      "Existe una zona óptima de autonomía: ni manual total ni automatización ciega.",
+    ];
+
+    return (
+      <SlideShell {...props}>
+        <div className="flex h-full min-h-0 flex-col">
+          <Title title={slide.title} subtitle={slide.subtitle} compact={false} />
+          <div className="grid gap-2.5 md:grid-cols-[1fr_1fr]">
+            <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-3">
+              <BulletList bullets={summaryBullets} accent={t.accent} compact />
+            </motion.div>
+            <motion.div variants={item} className="grid gap-2">
+              {(focusCards.length ? focusCards : [{ title: "Lección clave", text: "La integración clínica define el impacto real del modelo." }]).map((entry, idx) => (
+                <motion.div
+                  key={`${entry.title}-${idx}`}
+                  variants={item}
+                  className="rounded-xl border border-[#dbe5f3] bg-[#f8fbff] p-2.5"
+                  style={{ boxShadow: `inset 3px 0 0 0 ${idx === 0 ? "#2f6cd7" : idx === 1 ? "#0f9f74" : "#7c3aed"}` }}
+                >
+                  <p className="text-[20px] font-extrabold text-[#2f6cd7]">{entry.title}</p>
+                  <p className="mt-0.5 text-[17px] leading-[1.28] text-[#315379]">{renderEmphasisText(compactText(entry.text, 15), t.accent)}</p>
+                </motion.div>
+              ))}
+            </motion.div>
+          </div>
+          <div className="mt-2 min-h-0 flex-1">
+            <DeploymentValueCurveInteractive accent={t.accent} compact />
+          </div>
+          {lesson ? (
+            <motion.div variants={item} className="mt-2 rounded-xl border border-[#dbe5f3] bg-[#f8fbff] px-3 py-2.5" style={{ boxShadow: "inset 3px 0 0 0 #7c3aed" }}>
+              <p className="text-[18px] font-extrabold text-[#5b32c6]">{lesson.title}</p>
+              <p className="mt-0.5 text-[16px] leading-[1.28] text-[#315379]">{renderEmphasisText(compactText(lesson.text, 18), t.accent)}</p>
+            </motion.div>
+          ) : null}
+        </div>
+      </SlideShell>
+    );
   }
 
   return (
@@ -2881,15 +4217,70 @@ function PipelineSlide(props: DeckSlideRendererProps) {
         <StepReveal show={showSecondary}>
           <div className="mt-3 space-y-3">
             {slide.id === "s31" ? <AgentFlowDiagram accent={t.accent} /> : null}
-            {!!slide.bottom?.length && (
-              <motion.div variants={item} className={`grid gap-3 ${slide.bottom.length > 2 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
-                {slide.bottom.map((b) => (
-                  <motion.div key={b.title} variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-3">
-                    <p className="text-[23px] font-extrabold text-[#2f6cd7]">{b.title}</p>
-                    <p className="text-[18px] text-[#315379]">{renderEmphasisText(compactText(b.text, 12), "#2f6cd7")}</p>
-                  </motion.div>
-                ))}
+            {isRosenblattSlide ? (
+              <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-3">
+                <p className="text-[19px] font-extrabold text-[#1f3a64]">Perceptrón de Rosenblatt (1958)</p>
+                <div className="mt-2 rounded-lg border border-[#d7e4f5] bg-[#f8fbff] p-2">
+                  <div className="mx-auto w-full max-w-[980px]">
+                    <div className="relative h-[240px] w-full overflow-hidden rounded-md border border-[#dbe5f3] bg-white">
+                      <Image
+                        src="/assets/imagenes/rosenblatt-perceptron.png"
+                        alt="Esquema clásico del perceptrón de Frank Rosenblatt"
+                        fill
+                        className="object-contain p-1"
+                        unoptimized
+                      />
+                    </div>
+                  </div>
+                </div>
+                <p className="mt-2 text-[17px] leading-[1.32] text-[#315379]">
+                  Es uno de los primeros modelos de aprendizaje supervisado: combina entradas ponderadas y decide con un umbral.
+                </p>
+                <p className="mt-0.5 text-[16px] leading-[1.3] text-[#56779f]">
+                  Aunque simple, abrió la ruta conceptual hacia redes más profundas que hoy sustentan modelos generativos.
+                </p>
+                {!!slide.bottom?.length && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {slide.bottom.map((b) => (
+                      <span
+                        key={b.title}
+                        className="rounded-full border border-[#d5e3f6] bg-[#f7fbff] px-3 py-1 text-[14px] font-semibold text-[#3f6087]"
+                      >
+                        <strong className="text-[#2f6cd7]">{b.title}:</strong> {compactText(b.text, 8)}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </motion.div>
+            ) : (
+              <>
+                {!!slide.bottom?.length && (
+                  <motion.div variants={item} className={`grid gap-3 ${slide.bottom.length > 2 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+                    {slide.bottom.map((b) => (
+                      <motion.div key={b.title} variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-3">
+                        <p className="text-[23px] font-extrabold text-[#2f6cd7]">{b.title}</p>
+                        <p className="text-[18px] text-[#315379]">{renderEmphasisText(compactText(b.text, 12), "#2f6cd7")}</p>
+                      </motion.div>
+                    ))}
+                  </motion.div>
+                )}
+                {isCnnPipelineSlide && (
+                  <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-2.5">
+                    <div className="relative h-[228px] w-full overflow-hidden rounded-lg border border-[#d7e4f5] bg-[#f8fbff]">
+                      <Image
+                        src="/assets/imagenes/cnn-diagrama.png"
+                        alt="Diagrama de una red neuronal convolucional (CNN)"
+                        fill
+                        className="object-contain p-1.5"
+                        unoptimized
+                      />
+                    </div>
+                    <p className="mt-2 text-[16px] leading-[1.35] text-[#315379]">
+                      Esquema de referencia: extracción de rasgos por convolución/pooling y clasificación final por capas densas.
+                    </p>
+                  </motion.div>
+                )}
+              </>
             )}
           </div>
         </StepReveal>
@@ -2898,29 +4289,273 @@ function PipelineSlide(props: DeckSlideRendererProps) {
   );
 }
 
+function LifecycleSliderSlide(props: DeckSlideRendererProps) {
+  const { slide } = props;
+  const t = THEMES[slide.theme];
+  const steps = slide.steps ?? [];
+  const maxIdx = Math.max(steps.length - 1, 0);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const currentStep = steps[activeIdx] ?? steps[0];
+  const visibleBottomCount = Math.max(0, Math.min((slide.bottom ?? []).length, activeIdx - 1));
+
+  return (
+    <SlideShell {...props}>
+      <div className="flex h-full min-h-0 flex-col">
+        <Title title={slide.title} subtitle={slide.subtitle} compact={false} />
+
+        <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-bold uppercase tracking-[0.08em]" style={{ color: t.accent }}>
+              Slider de ciclo de vida
+            </p>
+            <span className="rounded-full border border-[#d5e3f6] bg-[#f7fbff] px-2.5 py-1 text-[12px] font-semibold text-[#3b5a82]">
+              Etapa activa: {activeIdx + 1}/{steps.length}
+            </span>
+          </div>
+          <div className="mt-2 flex items-center gap-3">
+            <input
+              type="range"
+              min={0}
+              max={maxIdx}
+              step={1}
+              value={activeIdx}
+              onChange={(event) => setActiveIdx(Number(event.target.value))}
+              className="h-2 w-full cursor-pointer accent-[#2f6cd7]"
+            />
+          </div>
+          <p className="mt-2 text-sm font-semibold text-[#274267]">
+            {currentStep ? (
+              <>
+                {currentStep.t}: <span className="font-normal text-[#53759f]">{currentStep.s}</span>
+              </>
+            ) : (
+              "Mueve el slider para revelar etapas."
+            )}
+          </p>
+        </motion.div>
+
+        <motion.div variants={item} className="mt-2 flex min-h-0 flex-1 flex-col gap-2.5">
+          <div className="rounded-xl border border-[#dbe5f3] bg-[linear-gradient(180deg,#fbfdff,#f5f9ff)] p-3">
+            <div className="flex flex-wrap items-stretch gap-2 md:flex-nowrap">
+              {steps.map((step, idx) => {
+                const isActive = idx <= activeIdx;
+                return (
+                  <Fragment key={`${step.t}-${idx}`}>
+                    <motion.div
+                      initial={false}
+                      animate={{
+                        opacity: isActive ? 1 : 0.36,
+                        y: isActive ? 0 : 6,
+                        scale: isActive ? 1 : 0.985,
+                      }}
+                      transition={{ duration: 0.24, ease: "easeOut" }}
+                      className="min-w-[170px] flex-1 rounded-xl border border-[#dbe5f3] bg-white p-3"
+                      style={{
+                        boxShadow: isActive ? `inset 0 3px 0 0 ${t.accent}` : "none",
+                      }}
+                    >
+                      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full border text-[20px]" style={{ background: `${t.accent}1A`, borderColor: `${t.accent}66` }}>
+                        {step.icon}
+                      </div>
+                      <p className="mt-1.5 text-center text-[18px] font-extrabold leading-tight text-[#0b1f44]">{step.t}</p>
+                      <p className="mt-0.5 text-center text-[15px] leading-[1.22] text-[#56779f]">{step.s}</p>
+                    </motion.div>
+                    {idx < steps.length - 1 ? (
+                      <ArrowRight className={`mt-0 hidden h-6 w-6 shrink-0 self-center md:block ${idx < activeIdx ? "text-[#2f6cd7]" : "text-[#a8bddb]"}`} />
+                    ) : null}
+                  </Fragment>
+                );
+              })}
+            </div>
+          </div>
+
+          {!!slide.bottom?.length && (
+            <div className="grid gap-2.5 md:grid-cols-3">
+              {slide.bottom.map((b, idx) => {
+                const isVisible = idx < visibleBottomCount;
+                return (
+                  <motion.div
+                    key={b.title}
+                    initial={false}
+                    animate={{
+                      opacity: isVisible ? 1 : 0.28,
+                      y: isVisible ? 0 : 8,
+                    }}
+                    transition={{ duration: 0.24, ease: "easeOut" }}
+                    className="rounded-xl border border-[#dbe5f3] bg-white p-3"
+                    style={{ boxShadow: isVisible ? `inset 0 3px 0 0 ${t.accent}` : "none" }}
+                  >
+                    <p className="text-[18px] font-extrabold text-[#2f6cd7]">{b.title}</p>
+                    <p className="text-[15px] leading-[1.25] text-[#3a5b84]">{renderEmphasisText(b.text, t.accent)}</p>
+                  </motion.div>
+                );
+              })}
+            </div>
+          )}
+        </motion.div>
+      </div>
+    </SlideShell>
+  );
+}
+
 function CardsSlide(props: DeckSlideRendererProps) {
   const { slide } = props;
+  if (slide.id === "s20") {
+    return <MedicalValueCardsSlide {...props} />;
+  }
   const compact = isDenseSlide(slide);
+  const isGlossaryCardsSlide = slide.id === "s05" || normalizeTextForMatch(slide.title).includes("glosario");
   const cards = slide.cards6?.length ? slide.cards6 : slide.cards ?? [];
-  const gridClass = cards.length > 4 ? "md:grid-cols-3" : "md:grid-cols-2";
+  const isGlossaryOrRisk = slide.id === "s04b" || slide.id === "s41";
+  const hasManyCards = cards.length >= 8;
+  const gridClass = hasManyCards ? "md:grid-cols-4" : cards.length > 4 ? "md:grid-cols-3" : "md:grid-cols-2";
+  const cardPaddingClass = hasManyCards ? "p-3" : "p-4";
+  const iconWrapClass = hasManyCards ? "mb-1.5 h-9 w-9 text-[18px]" : "mb-2 h-11 w-11 text-[21px]";
+  const cardTitleClass = hasManyCards ? "text-[20px]" : "text-[26px]";
+  const cardBodyClass = hasManyCards ? "text-[18px] leading-[1.24]" : "text-[20px] leading-[1.3]";
+  const bodyWordLimit = hasManyCards ? (isGlossaryOrRisk ? 20 : 15) : compact ? 16 : 20;
   return (
     <SlideShell {...props}>
       <div className="flex h-full min-h-0 flex-col">
         <Title title={slide.title} subtitle={slide.subtitle} compact={compact} />
         <LogoStrip logos={slide.logos} />
-        <motion.div variants={item} className={`grid min-h-0 flex-1 auto-rows-fr gap-3 ${gridClass}`}>
-          {cards.map((card) => (
-            <motion.div key={`${card.title}-${card.text}`} variants={item} className="rounded-2xl border border-[#dbe5f3] bg-white p-4 shadow-[0_6px_16px_rgba(15,23,42,0.06)]">
+        <motion.div variants={item} className={`grid min-h-0 flex-1 auto-rows-fr gap-2.5 ${gridClass}`}>
+          {cards.map((card, idx) => (
+            <motion.div
+              key={`${card.title}-${card.text}`}
+              variants={item}
+              initial={{ opacity: 0, y: 16, scale: 0.988 }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                scale: 1,
+                transition: { duration: 0.28, ease: "easeOut", delay: idx * 0.05 },
+              }}
+              whileHover={
+                isGlossaryCardsSlide
+                  ? {
+                      y: -5,
+                      scale: 1.012,
+                      transition: { duration: 0.16, ease: "easeOut" },
+                    }
+                  : undefined
+              }
+              className={`relative overflow-hidden rounded-2xl border shadow-[0_6px_16px_rgba(15,23,42,0.06)] ${cardPaddingClass}`}
+              style={{
+                borderColor: `${card.color}55`,
+                background: `linear-gradient(180deg, #ffffff 0%, ${card.color}12 100%)`,
+              }}
+            >
+              <div className="absolute inset-x-0 top-0 h-1.5" style={{ background: `linear-gradient(90deg, ${card.color}, ${card.color}88)` }} />
+              {isGlossaryCardsSlide ? (
+                <motion.div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-y-0 top-0 h-1.5 w-24"
+                  style={{ background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.85), transparent)" }}
+                  initial={{ x: "-120%" }}
+                  animate={{ x: "620%" }}
+                  transition={{ duration: 1.8, ease: "easeInOut", delay: 0.35 + idx * 0.12, repeat: Number.POSITIVE_INFINITY, repeatDelay: 3.1 }}
+                />
+              ) : null}
               <div
-                className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl border text-[21px]"
+                className={`flex items-center justify-center rounded-xl border ${iconWrapClass}`}
                 style={{ background: `${card.color}1A`, borderColor: `${card.color}88`, color: card.color }}
               >
-                {card.icon}
+                <motion.span
+                  initial={{ scale: 0.9, rotate: -3, opacity: 0.8 }}
+                  animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                  transition={{ duration: 0.28, ease: "easeOut", delay: idx * 0.06 + 0.03 }}
+                >
+                  {card.icon}
+                </motion.span>
               </div>
-              <h4 className="text-[26px] font-extrabold leading-tight text-[#0b1f44]">{card.title}</h4>
-              <p className="mt-2 text-[20px] leading-[1.3] text-[#34557f]">{renderEmphasisText(compactText(card.text, compact ? 16 : 20), card.color ?? "#2f6cd7")}</p>
+              <h4 className={`font-extrabold leading-tight ${cardTitleClass}`} style={{ color: card.color }}>{card.title}</h4>
+              <p className={`mt-1.5 text-[#34557f] ${cardBodyClass}`}>
+                {renderEmphasisText(compactText(card.text, bodyWordLimit), card.color ?? "#2f6cd7")}
+              </p>
             </motion.div>
           ))}
+        </motion.div>
+      </div>
+    </SlideShell>
+  );
+}
+
+function MedicalValueCardsSlide(props: DeckSlideRendererProps) {
+  const { slide } = props;
+  const cards = slide.cards6?.length ? slide.cards6 : slide.cards ?? [];
+
+  const detailByTitle: Record<string, { example: string; output: string }> = {
+    "sintesis guiada": {
+      example: "Ejemplo: resumir un Continuum de epilepsia en 1 mapa de estudio para guardia.",
+      output: "Salida: esquema de repaso + errores frecuentes + checklist de verificación.",
+    },
+    "comparar guias": {
+      example: "Ejemplo: AHA vs ESO en ACV agudo y diferencias que sí cambian conducta.",
+      output: "Salida: tabla de discrepancias accionables y nivel de certeza.",
+    },
+    entrenamiento: {
+      example: "Ejemplo: 20 preguntas escalonadas (R1-R3) sobre cefalea secundaria.",
+      output: "Salida: banco de preguntas con explicación corta por respuesta.",
+    },
+    "estructurar clase": {
+      example: "Ejemplo: de apuntes sueltos a clase de 35 min sobre status epiléptico.",
+      output: "Salida: guion docente por minutos + objetivos + diapositivas clave.",
+    },
+    "critica metodologica": {
+      example: "Ejemplo: revisión rápida de paper (sesgo, validez externa, aplicabilidad).",
+      output: "Salida: checklist metodológico para journal club en 1 página.",
+    },
+    neurologia: {
+      example: "Ejemplo: diferencial de debilidad aguda con red flags y priorización inicial.",
+      output: "Salida: algoritmo práctico de triaje y qué no pasar por alto.",
+    },
+  };
+
+  return (
+    <SlideShell {...props}>
+      <div className="flex h-full min-h-0 flex-col">
+        <Title title={slide.title} subtitle={slide.subtitle} compact />
+        <motion.div variants={item} className="grid min-h-0 flex-1 auto-rows-fr gap-3 md:grid-cols-3">
+          {cards.map((card) => {
+            const key = normalizeTextForMatch(card.title);
+            const details = detailByTitle[key];
+            return (
+              <motion.div
+                key={`${card.title}-${card.text}`}
+                variants={item}
+                className="rounded-2xl border border-[#dbe5f3] bg-white p-3.5 shadow-[0_6px_16px_rgba(15,23,42,0.06)]"
+              >
+                <div
+                  className="mb-2 flex h-10 w-10 items-center justify-center rounded-xl border text-[19px]"
+                  style={{ background: `${card.color}1A`, borderColor: `${card.color}88`, color: card.color }}
+                >
+                  {card.icon}
+                </div>
+                <h4 className="text-[26px] font-extrabold leading-tight text-[#0b1f44]">{card.title}</h4>
+                <p className="mt-1.5 text-[19px] leading-[1.28] text-[#34557f]">
+                  {renderEmphasisText(compactText(card.text, 12), card.color ?? "#2f6cd7")}
+                </p>
+
+                {details ? (
+                  <div className="mt-2.5 space-y-1.5">
+                    <div className="rounded-lg border border-[#dbe6f5] bg-[#f8fbff] px-2.5 py-2">
+                      <p className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: card.color }}>
+                        Ejemplo clínico
+                      </p>
+                      <p className="mt-0.5 text-[15px] leading-[1.28] text-[#264a72]">{renderEmphasisText(details.example, card.color ?? "#2f6cd7")}</p>
+                    </div>
+                    <div className="rounded-lg border border-[#dbe6f5] bg-[#f8fbff] px-2.5 py-2">
+                      <p className="text-[12px] font-bold uppercase tracking-[0.08em]" style={{ color: card.color }}>
+                        Salida útil
+                      </p>
+                      <p className="mt-0.5 text-[15px] leading-[1.28] text-[#264a72]">{renderEmphasisText(details.output, card.color ?? "#2f6cd7")}</p>
+                    </div>
+                  </div>
+                ) : null}
+              </motion.div>
+            );
+          })}
         </motion.div>
       </div>
     </SlideShell>
@@ -2930,23 +4565,37 @@ function CardsSlide(props: DeckSlideRendererProps) {
 function TableSlide(props: DeckSlideRendererProps) {
   const { slide, buildStep } = props;
   const t = THEMES[slide.theme];
-  const dense = (slide.rows?.length ?? 0) > 4 || isDenseSlide(slide);
+  const inPromptingBlock = isPromptingBlockSlide(slide);
+  const dense = (slide.rows?.length ?? 0) > 4 || isDenseSlide(slide) || inPromptingBlock;
   const revealRight = buildStep >= 1;
+  if (slide.id === "s13") {
+    return <FunctionalMatrixSlide {...props} />;
+  }
+  if (slide.id === "s28") {
+    return <PromptArchitectureSlide {...props} />;
+  }
+  if (slide.id === "s32") {
+    return <PromptFormatsSlide {...props} />;
+  }
   return (
     <SlideShell {...props}>
       <div className="flex h-full min-h-0 flex-col">
         <Title title={slide.title} subtitle={slide.subtitle} compact={dense} />
         <LogoStrip logos={slide.logos} />
-        <motion.div variants={item} className="grid min-h-0 flex-1 gap-3 md:grid-cols-5">
+        <motion.div variants={item} className={`grid min-h-0 flex-1 md:grid-cols-5 ${inPromptingBlock ? "gap-2.5" : "gap-3"}`}>
           <motion.div
             variants={item}
-            className={`overflow-hidden rounded-xl border border-[#dbe5f3] bg-white ${revealRight ? "md:col-span-3" : "md:col-span-5"}`}
+            className={`overflow-x-auto rounded-xl border border-[#dbe5f3] bg-white ${revealRight ? "md:col-span-3" : "md:col-span-5"}`}
           >
-            <table className="w-full border-collapse text-left">
+            <table className="w-full min-w-[680px] border-separate border-spacing-0 text-left">
               <thead>
-                <tr style={{ background: t.soft }}>
+                <tr style={{ background: `linear-gradient(90deg, ${t.soft}, #f8fbff)` }}>
                   {(slide.headers ?? []).map((h) => (
-                    <th key={h} className={`font-extrabold ${dense ? "px-2 py-2 text-[18px]" : "px-3 py-2 text-[20px]"}`} style={{ color: t.accent }}>
+                    <th
+                      key={h}
+                      className={`font-extrabold uppercase tracking-[0.04em] ${inPromptingBlock ? "px-2.5 py-2 text-[16px]" : dense ? "px-2 py-2 text-[17px]" : "px-3 py-2 text-[19px]"}`}
+                      style={{ color: t.accent }}
+                    >
                       {h}
                     </th>
                   ))}
@@ -2954,9 +4603,22 @@ function TableSlide(props: DeckSlideRendererProps) {
               </thead>
               <tbody>
                 {(slide.rows ?? []).map((r, idx) => (
-                  <tr key={`${r.join("-")}-${idx}`} className="border-t border-[#e3ebf6]">
+                  <tr
+                    key={`${r.join("-")}-${idx}`}
+                    className={`transition-colors ${idx % 2 === 0 ? "bg-white hover:bg-[#f6faff]" : "bg-[#f8fbff] hover:bg-[#eff6ff]"}`}
+                  >
                     {r.map((cell, cellIdx) => (
-                      <td key={`${cell}-${cellIdx}`} className={`${dense ? "px-2 py-2 text-[18px] leading-[1.3]" : "px-3 py-2 text-[19px] leading-[1.34]"} text-[#1d3a63]`}>
+                      <td
+                        key={`${cell}-${cellIdx}`}
+                        className={`${
+                          inPromptingBlock
+                            ? "px-2.5 py-2 text-[17px] leading-[1.28]"
+                            : dense
+                              ? "px-2 py-2 text-[18px] leading-[1.3]"
+                              : "px-3 py-2 text-[19px] leading-[1.34]"
+                        } border-t border-[#e3ebf6] align-top text-[#1d3a63]`}
+                        style={cellIdx === 0 ? { borderLeft: `3px solid ${t.accent}` } : undefined}
+                      >
                         {renderEmphasisText(dense ? compactText(cell, 12) : cell, t.accent)}
                       </td>
                     ))}
@@ -2969,6 +4631,424 @@ function TableSlide(props: DeckSlideRendererProps) {
             <SidePanel title={slide.panelTitle} text={compactText(slide.panelText, 20)} theme={t} compact />
           </StepReveal>
         </motion.div>
+      </div>
+    </SlideShell>
+  );
+}
+
+function PromptFormatsSlide(props: DeckSlideRendererProps) {
+  const { slide, buildStep } = props;
+  const t = THEMES[slide.theme];
+  const revealRight = buildStep >= 1;
+  const rows = (slide.rows ?? []).slice(0, 3);
+  const [selectedFormat, setSelectedFormat] = useState<"markdown" | "xml" | "json">("markdown");
+
+  const formatDetails: Record<
+    "markdown" | "xml" | "json",
+    { label: string; use: string; risk: string; example: string; color: string }
+  > = {
+    markdown: {
+      label: "Markdown",
+      use: "Pensar, explicar y editar en equipo: clases, handouts y guiones clínicos.",
+      risk: "Si no defines estructura, la salida puede quedar bonita pero heterogénea.",
+      color: "#2f6cd7",
+      example: `# Objetivo
+Explicar ACV isquémico para R1
+
+## Salida
+- 8 bullets accionables
+- 3 errores frecuentes
+- 4 banderas rojas`,
+    },
+    xml: {
+      label: "XML",
+      use: "Gobernar prompts largos por bloques: rol, fuentes, validación, restricciones.",
+      risk: "Si se sobrediseña, puede volverse rígido y más lento de mantener.",
+      color: "#0f9f74",
+      example: `<task>
+  <role>Neurologo docente</role>
+  <context>Guardia R1</context>
+  <output format="tabla" max_rows="8"/>
+  <quality require_uncertainty="true"/>
+</task>`,
+    },
+    json: {
+      label: "JSON",
+      use: "Integración con APIs, agentes y flujos automáticos con datos parseables.",
+      risk: "Sin esquema claro, rompe pipelines o produce campos incompletos.",
+      color: "#f59e0b",
+      example: `{
+  "role": "neurologo_docente",
+  "task": "resumen_ACV",
+  "output": {"format": "tabla", "max_rows": 8},
+  "quality": {"uncertainty": true}
+}`,
+    },
+  };
+
+  const current = formatDetails[selectedFormat];
+
+  return (
+    <SlideShell {...props}>
+      <div className="flex h-full min-h-0 flex-col">
+        <Title title={slide.title} subtitle={slide.subtitle} compact />
+        <div className="grid min-h-0 flex-1 gap-3 md:grid-cols-12">
+          <motion.div variants={item} className="min-h-0 rounded-xl border border-[#dbe5f3] bg-white p-3.5 md:col-span-7">
+            <p className="text-[14px] font-bold uppercase tracking-[0.08em]" style={{ color: t.accent }}>
+              Comparativa operativa
+            </p>
+            <div className="mt-2 overflow-x-auto rounded-xl border border-[#dce7f5]">
+              <table className="w-full min-w-[640px] border-separate border-spacing-0 text-left">
+                <thead>
+                  <tr style={{ background: `linear-gradient(90deg, ${t.soft}, #f8fbff)` }}>
+                    <th className="px-3 py-2 text-[16px] font-extrabold uppercase tracking-[0.04em]" style={{ color: t.accent }}>
+                      Formato
+                    </th>
+                    <th className="px-3 py-2 text-[16px] font-extrabold uppercase tracking-[0.04em]" style={{ color: t.accent }}>
+                      Fortaleza
+                    </th>
+                    <th className="px-3 py-2 text-[16px] font-extrabold uppercase tracking-[0.04em]" style={{ color: t.accent }}>
+                      Cuándo usarlo
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row, idx) => (
+                    <tr
+                      key={`${row.join("-")}-${idx}`}
+                      className={`transition-colors ${idx % 2 === 0 ? "bg-white hover:bg-[#f6faff]" : "bg-[#f8fbff] hover:bg-[#eff6ff]"}`}
+                    >
+                      <td className="border-t border-[#e2eaf6] px-3 py-2.5 text-[18px] font-extrabold align-top text-[#15345f]" style={{ borderLeft: `3px solid ${t.accent}` }}>{renderEmphasisText(row[0], t.accent)}</td>
+                      <td className="border-t border-[#e2eaf6] px-3 py-2.5 text-[17px] leading-[1.3] align-top text-[#274a73]">{renderEmphasisText(row[1], t.accent)}</td>
+                      <td className="border-t border-[#e2eaf6] px-3 py-2.5 text-[17px] leading-[1.3] align-top text-[#274a73]">{renderEmphasisText(row[2], t.accent)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="mt-2.5 rounded-lg border border-[#dbe6f5] bg-[#f8fbff] px-3 py-2">
+              <p className="text-[15px] font-semibold text-[#274a73]">
+                Regla práctica: <span className="font-extrabold" style={{ color: t.accent }}>Markdown para pensar</span>,{" "}
+                <span className="font-extrabold text-[#0f9f74]">XML para gobernar</span>,{" "}
+                <span className="font-extrabold text-[#f59e0b]">JSON para ejecutar</span>.
+              </p>
+            </div>
+          </motion.div>
+
+          <StepReveal show={revealRight} className="min-h-0 md:col-span-5">
+            <div className="flex h-full min-h-0 flex-col gap-2.5">
+              <SidePanel title={slide.panelTitle} text={compactText(slide.panelText, 28)} theme={t} />
+
+              <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-3">
+                <p className="text-[14px] font-bold uppercase tracking-[0.08em]" style={{ color: t.accent }}>
+                  Ejemplo rápido por formato
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {(Object.keys(formatDetails) as Array<"markdown" | "xml" | "json">).map((format) => (
+                    <button
+                      key={format}
+                      type="button"
+                      onClick={() => setSelectedFormat(format)}
+                      className={`rounded-md border px-2.5 py-1 text-[12px] font-semibold transition ${
+                        selectedFormat === format
+                          ? "border-[#8db2ea] bg-[#eef5ff] text-[#1d4d89]"
+                          : "border-[#d6e2f2] bg-[#f8fbff] text-[#5d7698] hover:bg-[#eff5ff]"
+                      }`}
+                    >
+                      {formatDetails[format].label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="mt-2 space-y-2">
+                  <div className="rounded-lg border border-[#dbe6f5] bg-[#f8fbff] px-2.5 py-2">
+                    <p className="text-[13px] font-bold" style={{ color: current.color }}>
+                      Lo usaría para
+                    </p>
+                    <p className="mt-0.5 text-[14px] leading-[1.3] text-[#284a72]">{current.use}</p>
+                  </div>
+                  <div className="rounded-lg border border-[#dbe6f5] bg-[#fffaf0] px-2.5 py-2">
+                    <p className="text-[13px] font-bold text-[#a16207]">Riesgo si se usa mal</p>
+                    <p className="mt-0.5 text-[14px] leading-[1.3] text-[#6b4d1f]">{current.risk}</p>
+                  </div>
+                  <pre className="max-h-[188px] overflow-auto rounded-lg border border-[#d8e4f4] bg-[#0f2746] p-2.5 font-mono text-[12px] leading-[1.34] text-[#9ad1ff]">
+{current.example}
+                  </pre>
+                </div>
+              </motion.div>
+            </div>
+          </StepReveal>
+        </div>
+      </div>
+    </SlideShell>
+  );
+}
+
+function PromptArchitectureSlide(props: DeckSlideRendererProps) {
+  const { slide, buildStep } = props;
+  const t = THEMES[slide.theme];
+  const revealRight = buildStep >= 1;
+  const rows = (slide.rows ?? []).slice(0, 4);
+  const leftSpan = revealRight ? "md:col-span-7" : "md:col-span-12";
+
+  const basicPrompt = "Explícame ACV hemorrágico.";
+  const xmlPrompt = `<task>
+  <role>Neurólogo docente</role>
+  <context>Clase para R1 (guardia)</context>
+  <objective>Checklist clínico operativo</objective>
+  <output format="tabla">
+    columnas: criterio, acción, errores, bandera_roja
+    max_filas: 8
+  </output>
+  <quality>
+    incluir_incertidumbre: true
+    citar_fuente: AHA/ESO
+  </quality>
+</task>`;
+
+  const gains = [
+    "Menos variabilidad entre corridas.",
+    "Más trazabilidad de decisiones.",
+    "Salida más auditable y reutilizable.",
+  ];
+
+  return (
+    <SlideShell {...props}>
+      <div className="flex h-full min-h-0 flex-col">
+        <Title title={slide.title} subtitle={slide.subtitle} compact />
+        <div className="grid min-h-0 flex-1 gap-3 md:grid-cols-12">
+          <motion.div variants={item} className={`min-h-0 rounded-xl border border-[#dbe5f3] bg-white p-3.5 ${leftSpan}`}>
+            <p className="text-[14px] font-bold uppercase tracking-[0.08em]" style={{ color: t.accent }}>
+              Qué mejora realmente
+            </p>
+            <div className="mt-2 overflow-x-auto rounded-xl border border-[#dce7f5]">
+              <table className="w-full min-w-[640px] border-separate border-spacing-0 text-left">
+                <thead>
+                  <tr style={{ background: `linear-gradient(90deg, ${t.soft}, #f8fbff)` }}>
+                    {(slide.headers ?? []).map((header) => (
+                      <th key={header} className="px-3 py-2 text-[16px] font-extrabold uppercase tracking-[0.04em]" style={{ color: t.accent }}>
+                        {header}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row, idx) => (
+                    <tr
+                      key={`${row.join("-")}-${idx}`}
+                      className={`transition-colors ${idx % 2 === 0 ? "bg-white hover:bg-[#f6faff]" : "bg-[#f8fbff] hover:bg-[#eff6ff]"}`}
+                    >
+                      <td className="border-t border-[#e2eaf6] px-3 py-2 text-[18px] font-bold align-top text-[#15345f]" style={{ borderLeft: `3px solid ${t.accent}` }}>{renderEmphasisText(row[0], t.accent)}</td>
+                      <td className="border-t border-[#e2eaf6] px-3 py-2 text-[18px] leading-[1.3] align-top text-[#274a73]">{renderEmphasisText(row[1], t.accent)}</td>
+                      <td className="border-t border-[#e2eaf6] px-3 py-2 text-[18px] leading-[1.3] align-top text-[#274a73]">{renderEmphasisText(row[2], t.accent)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="mt-2.5 grid gap-2.5 md:grid-cols-2">
+              <div className="rounded-lg border border-[#dbe6f5] bg-[#f8fbff] px-3 py-2.5">
+                <p className="text-[13px] font-bold uppercase tracking-[0.08em] text-[#52739b]">Prompt básico</p>
+                <p className="mt-1 text-[16px] leading-[1.3] text-[#23466f]">{renderEmphasisText(basicPrompt, t.accent)}</p>
+              </div>
+              <div className="rounded-lg border border-[#dbe6f5] bg-[#f8fbff] px-3 py-2.5">
+                <p className="text-[13px] font-bold uppercase tracking-[0.08em] text-[#52739b]">Resultado típico</p>
+                <p className="mt-1 text-[16px] leading-[1.3] text-[#23466f]">
+                  Texto correcto en partes, pero variable, poco auditable y difícil de reutilizar.
+                </p>
+              </div>
+            </div>
+          </motion.div>
+
+          <StepReveal show={revealRight} className="min-h-0 md:col-span-5">
+            <div className="flex h-full min-h-0 flex-col gap-2.5">
+              <SidePanel title={slide.panelTitle} text={compactText(slide.panelText, 28)} theme={t} />
+
+              <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-3">
+                <p className="text-[14px] font-bold uppercase tracking-[0.08em]" style={{ color: t.accent }}>
+                  Ejemplo arquitectónico (XML)
+                </p>
+                <pre className="mt-2 overflow-x-auto rounded-lg border border-[#d8e4f4] bg-[#102744] p-2.5 font-mono text-[12px] leading-[1.35] text-[#a6d6ff]">
+{xmlPrompt}
+                </pre>
+              </motion.div>
+
+              <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-3">
+                <p className="text-[14px] font-bold uppercase tracking-[0.08em]" style={{ color: t.accent }}>
+                  Qué gana en práctica
+                </p>
+                <ul className="mt-1.5 space-y-1.5">
+                  {gains.map((gain) => (
+                    <li key={gain} className="flex items-start gap-2 text-[16px] leading-[1.28] text-[#23466f]">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2f6cd7]" />
+                      <span>{renderEmphasisText(gain, t.accent)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </motion.div>
+            </div>
+          </StepReveal>
+        </div>
+      </div>
+    </SlideShell>
+  );
+}
+
+function FunctionalMatrixSlide(props: DeckSlideRendererProps) {
+  const { slide, buildStep } = props;
+  const t = THEMES[slide.theme];
+  const revealRight = buildStep >= 1;
+  const rows = (slide.rows ?? []).map((row) => ({
+    tool: row[0] ?? "",
+    strong: row[1] ?? "",
+    weak: row[2] ?? "",
+    avoid: row[3] ?? "",
+  }));
+
+  const scoreWeights = {
+    confiabilidad: 0.45,
+    rapidez: 0.25,
+    trazabilidad: 0.3,
+  } as const;
+
+  const scoreBreakdownByTool: Record<
+    string,
+    { confiabilidad: number; rapidez: number; trazabilidad: number }
+  > = {
+    ChatGPT: { confiabilidad: 89, rapidez: 90, trazabilidad: 85 },
+    Gemini: { confiabilidad: 78, rapidez: 86, trazabilidad: 79 },
+    Perplexity: { confiabilidad: 70, rapidez: 92, trazabilidad: 70 },
+    NotebookLM: { confiabilidad: 82, rapidez: 70, trazabilidad: 80 },
+  };
+
+  const toolTone: Record<string, string> = {
+    ChatGPT: "#2563eb",
+    Gemini: "#0f9f74",
+    Perplexity: "#f59e0b",
+    NotebookLM: "#7c3aed",
+  };
+
+  const quickRules = [
+    "Úsala para estructurar y acelerar, no para cerrar evidencia.",
+    "Si falta trazabilidad primaria, no la uses como fuente final.",
+    "La herramienta cambia según tarea, contexto y riesgo.",
+  ];
+
+  return (
+    <SlideShell {...props}>
+      <div className="flex h-full min-h-0 flex-col">
+        <Title title={slide.title} subtitle={slide.subtitle} compact />
+        <div className="grid min-h-0 flex-1 gap-3 md:grid-cols-12">
+          <motion.div variants={item} className="min-h-0 rounded-xl border border-[#dbe5f3] bg-white p-3.5 md:col-span-8">
+            <p className="text-[14px] font-bold uppercase tracking-[0.08em]" style={{ color: t.accent }}>
+              Tabla comparativa por función
+            </p>
+            <div className="mt-2 min-h-0 overflow-x-auto rounded-xl border border-[#dce7f5]">
+              <table className="w-full min-w-[760px] border-separate border-spacing-0 text-left">
+                <thead>
+                  <tr style={{ background: `linear-gradient(90deg, ${t.soft}, #f8fbff)` }}>
+                    {(slide.headers ?? []).map((header) => (
+                      <th
+                        key={header}
+                        className="px-3 py-2 text-[16px] font-extrabold uppercase tracking-[0.04em]"
+                        style={{ color: t.accent }}
+                      >
+                        {header}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row, idx) => (
+                    <tr
+                      key={`${row.tool}-${idx}`}
+                      className={`transition-colors ${idx % 2 === 0 ? "bg-white hover:bg-[#f6faff]" : "bg-[#f8fbff] hover:bg-[#eff6ff]"}`}
+                    >
+                      <td className="border-t border-[#e2eaf6] px-3 py-2.5 text-[18px] font-extrabold align-top text-[#0f284e]">
+                        <span className="inline-flex items-center gap-2">
+                          <span
+                            className="h-2.5 w-2.5 rounded-full"
+                            style={{ background: toolTone[row.tool] ?? "#2f6cd7" }}
+                          />
+                          {row.tool}
+                        </span>
+                      </td>
+                      <td className="border-t border-[#e2eaf6] px-3 py-2.5 text-[18px] leading-[1.28] align-top text-[#23466f]" style={{ borderLeft: `3px solid ${t.accent}` }}>{renderEmphasisText(compactText(row.strong, 8), t.accent)}</td>
+                      <td className="border-t border-[#e2eaf6] px-3 py-2.5 text-[18px] leading-[1.28] align-top text-[#23466f]">{renderEmphasisText(compactText(row.weak, 8), t.accent)}</td>
+                      <td className="border-t border-[#e2eaf6] px-3 py-2.5 text-[18px] leading-[1.28] align-top text-[#23466f]">{renderEmphasisText(compactText(row.avoid, 8), t.accent)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="mt-2.5 grid gap-2 md:grid-cols-4">
+              {rows.map((row) => {
+                const breakdown = scoreBreakdownByTool[row.tool] ?? {
+                  confiabilidad: 74,
+                  rapidez: 74,
+                  trazabilidad: 74,
+                };
+                const score = Math.round(
+                  breakdown.confiabilidad * scoreWeights.confiabilidad +
+                    breakdown.rapidez * scoreWeights.rapidez +
+                    breakdown.trazabilidad * scoreWeights.trazabilidad,
+                );
+                const color = toolTone[row.tool] ?? "#2f6cd7";
+                const tooltip = `${row.tool}: score heurístico ${score} = confiabilidad ${breakdown.confiabilidad}% (45%) + rapidez ${breakdown.rapidez}% (25%) + trazabilidad ${breakdown.trazabilidad}% (30%).`;
+                return (
+                  <div
+                    key={`score-${row.tool}`}
+                    title={tooltip}
+                    className="rounded-lg border border-[#dbe6f5] bg-[#f8fbff] px-2.5 py-2"
+                  >
+                    <div className="mb-1 flex items-center justify-between">
+                      <p className="text-[13px] font-bold text-[#23466f]">{row.tool}</p>
+                      <span className="text-[13px] font-extrabold" style={{ color }}>
+                        {score}
+                      </span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-[#dce7f6]">
+                      <motion.div
+                        className="h-full rounded-full"
+                        style={{ background: color }}
+                        initial={{ width: "10%" }}
+                        animate={{ width: `${score}%` }}
+                        transition={{ duration: 0.5, ease: "easeOut" }}
+                      />
+                    </div>
+                    <p className="mt-1 text-[11px] leading-[1.25] text-[#547095]">
+                      Conf. {breakdown.confiabilidad}% · Rap. {breakdown.rapidez}% · Traz. {breakdown.trazabilidad}%
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 text-[12px] leading-[1.3] text-[#5b7698]">
+              Score heurístico: 45% confiabilidad + 25% rapidez + 30% trazabilidad.
+            </p>
+          </motion.div>
+
+          <StepReveal show={revealRight} className="min-h-0 md:col-span-4">
+            <div className="flex h-full min-h-0 flex-col gap-2.5">
+              <SidePanel title={slide.panelTitle} text={compactText(slide.panelText, 20)} theme={t} />
+              <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-3">
+                <p className="text-[14px] font-bold uppercase tracking-[0.08em]" style={{ color: t.accent }}>
+                  Lectura rápida
+                </p>
+                <ul className="mt-1.5 space-y-1.5">
+                  {quickRules.map((rule) => (
+                    <li key={rule} className="flex items-start gap-2 text-[16px] leading-[1.28] text-[#254970]">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2f6cd7]" />
+                      <span>{renderEmphasisText(rule, t.accent)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </motion.div>
+            </div>
+          </StepReveal>
+        </div>
       </div>
     </SlideShell>
   );
@@ -3023,14 +5103,14 @@ function UseCaseSlide(props: DeckSlideRendererProps) {
             <UseCaseList title="Límite" items={bad} toneColor="#d17a09" compact={compact} />
             <UseCaseList title="Casos prácticos" items={cases} toneColor={t.accent} compact={compact} />
           </div>
-        <StepReveal show={revealRight} className="min-w-0">
-          <div className="space-y-2 min-w-0">
-            <CodePromptCard title="Prompt simple" content={promptSimple} tone="simple" />
-            <CodePromptCard title="Prompt profesional" content={promptPro} tone="pro" />
-            <motion.div variants={item} className="rounded-xl border border-[#fdba74] bg-[#fff7ed] p-3 text-[17px] leading-[1.35] text-[#7a3b06]">
-              <p className="mb-1 font-extrabold">Cuándo no</p>
-              <p className="break-words">{renderEmphasisText(whenNot, "#b45309")}</p>
-            </motion.div>
+          <StepReveal show={revealRight} className="min-w-0">
+            <div className="min-w-0 space-y-2">
+              <CodePromptCard title="Prompt simple" content={promptSimple} tone="simple" />
+              <CodePromptCard title="Prompt profesional" content={promptPro} tone="pro" />
+              <motion.div variants={item} className="rounded-xl border border-[#fdba74] bg-[#fff7ed] p-3 text-[17px] leading-[1.35] text-[#7a3b06]">
+                <p className="mb-1 font-extrabold">Cuándo no</p>
+                <p className="break-words">{renderEmphasisText(whenNot, "#b45309")}</p>
+              </motion.div>
             </div>
           </StepReveal>
         </motion.div>
@@ -3045,38 +5125,35 @@ function DemoSlide(props: DeckSlideRendererProps) {
   const compact = isDenseSlide(slide);
   const normalizedTitle = normalizeTextForMatch(slide.title);
   const normalizedSection = normalizeTextForMatch(slide.section);
+  const hasTokenPrediction = slide.id === "s08p";
   const hasInteractiveTable = slide.id === "s36";
   const hasModelComparator = slide.id === "s04d2";
-  const hasNeural3D = slide.id === "s08b";
-  const hasTransformerDrag = slide.id === "s08c";
-  const hasScrollytellingIntro = slide.id === "s01b";
-  const hasActivationGraph = slide.id === "s08d";
+  const hasSuperPromptMaster = slide.id === "s30x";
   const hasPromptEvolution = normalizedTitle.includes("control epistemologico");
   const hasMiniAgentArchitect =
     (normalizedTitle.includes("mini agente") && normalizedTitle.includes("arquitect")) ||
     (normalizedSection.includes("demo 3") && normalizedTitle.includes("arquitect"));
   const showInteractiveTable = !hasInteractiveTable || buildStep >= 1;
 
-  if (hasNeural3D) {
+  if (hasTokenPrediction) {
     return (
       <SlideShell {...props}>
         <div className="flex h-full min-h-0 flex-col">
           <Title title={slide.title} subtitle={slide.subtitle} compact={compact} />
-          <div className="min-h-0 flex-1">
-            <NeuralNetwork3DDemo accent={t.accent} buildStep={buildStep} />
-          </div>
-        </div>
-      </SlideShell>
-    );
-  }
-
-  if (hasTransformerDrag) {
-    return (
-      <SlideShell {...props}>
-        <div className="flex h-full min-h-0 flex-col">
-          <Title title={slide.title} subtitle={slide.subtitle} compact={compact} />
-          <div className="min-h-0 flex-1">
-            <TransformerDragDemo accent={t.accent} />
+          {!!slide.blocks?.length ? (
+            <motion.div variants={item} className="mt-1.5 grid gap-2 md:grid-cols-3">
+              {slide.blocks.slice(0, 3).map((block) => (
+                <motion.div key={block.label} variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-3">
+                  <p className="text-[18px] font-extrabold" style={{ color: t.accent }}>
+                    {block.label}
+                  </p>
+                  <p className="mt-1 text-[15px] leading-[1.3] text-[#315379]">{renderEmphasisText(block.text, t.accent)}</p>
+                </motion.div>
+              ))}
+            </motion.div>
+          ) : null}
+          <div className="mt-2 min-h-0 flex-1">
+            <TokenPredictionDemo accent={t.accent} />
           </div>
         </div>
       </SlideShell>
@@ -3090,6 +5167,101 @@ function DemoSlide(props: DeckSlideRendererProps) {
           <Title title={slide.title} subtitle={slide.subtitle} compact={compact} />
           <div className="min-h-0 flex-1">
             <PromptQualityDemo accent={t.accent} />
+          </div>
+        </div>
+      </SlideShell>
+    );
+  }
+
+  if (hasSuperPromptMaster) {
+    const markdownPrompt = `# Rol
+Eres neurólogo docente senior. No inventas evidencia.
+
+## Contexto
+- Audiencia: residentes R1-R2
+- Escenario: guardia nocturna
+- Objetivo: diferenciar ACV isquémico vs hemorrágico en triaje
+
+## Tarea
+Construye una guía operativa breve y verificable.
+
+## Salida esperada
+1. Tabla (8 filas máx): criterio | acción | error frecuente | bandera roja
+2. Checklist de 6 pasos para primeros 15 minutos
+3. Sección "qué NO concluir con esta información"
+
+## Restricciones
+- Español clínico claro (sin jerga innecesaria)
+- No recomendar conducta fuera de guía
+- Si hay incertidumbre, declararla explícitamente`;
+
+    const xmlPrompt = `<task>
+  <role>Neurologo docente senior</role>
+  <context audience="R1-R2" setting="guardia nocturna" objective="triaje ACV"/>
+  <sources>
+    <source priority="alta">AHA/ASA stroke guideline</source>
+    <source priority="media">ESO guideline</source>
+  </sources>
+  <output format="markdown-table" max_rows="8">
+    <columns>criterio,accion,error_frecuente,bandera_roja</columns>
+    <checklist steps="6" horizon="15_min"/>
+    <section id="no_concluir"/>
+  </output>
+  <quality>
+    <require uncertainty="explicit"/>
+    <require citations="source+year"/>
+    <forbid hallucinated_facts="true"/>
+  </quality>
+</task>`;
+
+    const qualityChecks = [
+      "Rol y audiencia explícitos",
+      "Formato de salida auditable",
+      "Fuentes priorizadas",
+      "Incertidumbre obligatoria",
+      "Límites y prohibiciones definidos",
+    ];
+
+    return (
+      <SlideShell {...props}>
+        <div className="flex h-full min-h-0 flex-col">
+          <Title title={slide.title} subtitle={slide.subtitle} compact />
+          <div className="grid min-h-0 flex-1 gap-3 md:grid-cols-12">
+            <motion.div variants={item} className="min-h-0 rounded-xl border border-[#dbe5f3] bg-white p-3 md:col-span-6">
+              <p className="text-[14px] font-bold uppercase tracking-[0.08em]" style={{ color: t.accent }}>
+                Prompt maestro en Markdown
+              </p>
+              <pre className="mt-2 h-[360px] overflow-auto rounded-lg border border-[#d8e4f4] bg-[#102744] p-3 font-mono text-[12px] leading-[1.35] text-[#a6d6ff]">
+{markdownPrompt}
+              </pre>
+            </motion.div>
+
+            <StepReveal show={buildStep >= 0} className="min-h-0 md:col-span-6">
+              <div className="flex h-full min-h-0 flex-col gap-2.5">
+                <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-3">
+                  <p className="text-[14px] font-bold uppercase tracking-[0.08em]" style={{ color: t.accent }}>
+                    Encapsulado XML para control
+                  </p>
+                  <pre className="mt-2 h-[244px] overflow-auto rounded-lg border border-[#d8e4f4] bg-[#0d2038] p-3 font-mono text-[12px] leading-[1.35] text-[#8fe3c5]">
+{xmlPrompt}
+                  </pre>
+                </motion.div>
+
+                <motion.div variants={item} className="rounded-xl border border-[#dbe5f3] bg-white p-3">
+                  <p className="text-[14px] font-bold uppercase tracking-[0.08em]" style={{ color: t.accent }}>
+                    Checklist de calidad antes de ejecutar
+                  </p>
+                  <div className="mt-1.5 grid gap-1.5 md:grid-cols-2">
+                    {qualityChecks.map((check) => (
+                      <p key={check} className="flex items-start gap-2 text-[15px] leading-[1.28] text-[#24486f]">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2f6cd7]" />
+                        <span>{check}</span>
+                      </p>
+                    ))}
+                  </div>
+                </motion.div>
+              </div>
+            </StepReveal>
           </div>
         </div>
       </SlideShell>
@@ -3121,16 +5293,6 @@ function DemoSlide(props: DeckSlideRendererProps) {
             <ModelComparatorDemo accent={t.accent} />
           </div>
         ) : null}
-        {hasScrollytellingIntro ? (
-          <div className="mt-2 min-h-0 flex-1">
-            <VisualScrollytellingDemo accent={t.accent} />
-          </div>
-        ) : null}
-        {hasActivationGraph ? (
-          <div className="mt-2 min-h-0 flex-1">
-            <ActivationGraphDemo accent={t.accent} />
-          </div>
-        ) : null}
         {hasMiniAgentArchitect ? (
           <div className="mt-3">
             <MiniAgentArchitectDemo accent={t.accent} />
@@ -3145,7 +5307,7 @@ function FinalSlide({ slide }: { slide: DeckSlide }) {
   return (
     <motion.section
       variants={container}
-      initial="hidden"
+      initial={false}
       animate="show"
       className="relative h-full overflow-hidden rounded-[22px] border border-[#d2dbe8] shadow-[0_14px_34px_rgba(15,23,42,0.16)]"
     >
@@ -3155,7 +5317,7 @@ function FinalSlide({ slide }: { slide: DeckSlide }) {
       ) : null}
       <div className="absolute inset-0 bg-[linear-gradient(140deg,rgba(9,20,47,.92),rgba(14,28,58,.74),rgba(18,33,65,.58))]" />
       <div className="relative z-10 flex h-full flex-col justify-center px-8 md:px-12">
-        <motion.p variants={item} className="inline-flex w-fit items-center gap-2 rounded-full border border-white/25 bg-white/12 px-3 py-1 text-xs font-extrabold uppercase tracking-[0.09em] text-[#e2e8f0]">
+        <motion.p variants={item} className="inline-flex w-fit items-center gap-2 rounded-full border border-white/25 bg-white/12 px-3 py-1 text-[12px] font-extrabold uppercase tracking-[0.09em] text-[#e2e8f0]">
           <span className="h-2 w-2 rounded-full bg-[#e2e8f0]" />
           {slide.section}
         </motion.p>
@@ -3227,3 +5389,4 @@ export function DeckSlideRenderer(props: DeckSlideRendererProps) {
 
   return <QuestionSlide {...props} />;
 }
+

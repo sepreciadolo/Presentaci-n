@@ -2,7 +2,8 @@
 setlocal EnableDelayedExpansion
 
 set "PROJECT_DIR=%~dp0"
-set "URL=http://localhost:3000"
+set "PORT=3000"
+set "URL=http://localhost:%PORT%"
 
 where npm >nul 2>&1
 if errorlevel 1 (
@@ -24,18 +25,20 @@ if not exist "node_modules" (
   )
 )
 
-powershell -NoProfile -ExecutionPolicy Bypass -Command "try { Invoke-WebRequest -Uri '%URL%' -UseBasicParsing -TimeoutSec 1 | Out-Null; exit 0 } catch { exit 1 }" >nul 2>&1
-if %errorlevel%==0 (
-  echo El servidor ya esta activo. Abriendo navegador...
-  start "" "%URL%"
-  exit /b 0
+echo Cerrando cualquier servidor previo en puerto %PORT%...
+for /f "tokens=5" %%P in ('netstat -ano ^| findstr /R /C:":%PORT% .*LISTENING"') do (
+  if not "%%P"=="0" taskkill /PID %%P /F >nul 2>&1
 )
+timeout /t 1 /nobreak >nul
 
-echo Iniciando presentacion en modo desarrollo...
-start "Presentacion IA - Dev Server" cmd /k "cd /d ""%PROJECT_DIR%"" && npm run dev"
+if exist ".next" rmdir /s /q ".next" >nul 2>&1
+if exist ".next-local" rmdir /s /q ".next-local" >nul 2>&1
+
+echo Iniciando presentacion en modo desarrollo (webpack estable)...
+start "Presentacion IA - Dev Server" cmd /k "cd /d ""%PROJECT_DIR%"" && npm run dev -- --webpack --port %PORT%"
 
 echo Esperando a que el servidor responda...
-for /l %%i in (1,1,60) do (
+for /l %%i in (1,1,90) do (
   powershell -NoProfile -ExecutionPolicy Bypass -Command "try { Invoke-WebRequest -Uri '%URL%' -UseBasicParsing -TimeoutSec 1 | Out-Null; exit 0 } catch { exit 1 }" >nul 2>&1
   if !errorlevel! == 0 (
     start "" "%URL%"

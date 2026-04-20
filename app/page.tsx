@@ -6,6 +6,7 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
+  FileDown,
   GripVertical,
   Keyboard,
   LayoutDashboard,
@@ -21,6 +22,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { LevaPanel, button, folder, useControls, useCreateStore } from "leva";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { htmlDeckSlides } from "@/components/presentation/deck/html-deck-data";
@@ -39,7 +41,6 @@ import { Button } from "@/components/ui/button";
 const BUILD_STEPS_BY_ID: Record<string, number> = {
   s31: 2,
   s36: 2,
-  s08b: 6,
 };
 
 const TEXT_LIST_KEYS = ["bullets", "good", "bad", "cases", "chips", "headers"] as const;
@@ -85,6 +86,9 @@ function readTextList(slide: DeckSlide, key: TextListKey): string[] {
 
 export default function Home() {
   const levaStore = useCreateStore();
+  const searchParams = useSearchParams();
+  const isPrintMode = searchParams?.get("print") === "1";
+  const isAutoPrint = searchParams?.get("autoprint") === "1";
   const [deckSlides, setDeckSlides] = useState<DeckSlide[]>(htmlDeckSlides);
   const [index, setIndex] = useState(0);
   const [buildStep, setBuildStep] = useState(0);
@@ -181,6 +185,23 @@ export default function Home() {
     if (!current?.id) return;
     markVisited(current.id);
   }, [current?.id, markVisited]);
+
+  useEffect(() => {
+    if (!isPrintMode || !isAutoPrint) return;
+    const timer = window.setTimeout(() => {
+      window.print();
+    }, 500);
+    const handleAfterPrint = () => {
+      if (isAutoPrint) {
+        window.close();
+      }
+    };
+    window.addEventListener("afterprint", handleAfterPrint);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("afterprint", handleAfterPrint);
+    };
+  }, [isAutoPrint, isPrintMode]);
 
   useEffect(() => {
     setHasUnsavedChanges(serializedDeck !== lastSavedSerializedRef.current);
@@ -507,6 +528,14 @@ export default function Home() {
     }
   }, []);
 
+  const handleExportPdf = useCallback(() => {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("print", "1");
+    url.searchParams.set("autoprint", "1");
+    window.open(url.toString(), "_blank", "noopener,noreferrer");
+  }, []);
+
   const saveDeck = useCallback(
     async (options?: { silent?: boolean; reason?: "manual" | "auto" }) => {
       if (isSaving) return;
@@ -702,6 +731,40 @@ export default function Home() {
   }
 
   const availableTextLists = TEXT_LIST_KEYS.filter((key) => readTextList(current, key).length > 0);
+  const fullscreenScaleBoost = isFullscreen ? 1 : 1;
+  const fullscreenHeightBoost = isFullscreen ? 1 : 1;
+  const sceneScale = effectiveScene.zoom * fullscreenScaleBoost;
+  const sceneOffsetX = isFullscreen ? 0 : effectiveScene.offsetX;
+  const sceneOffsetY = isFullscreen ? 0 : effectiveScene.offsetY;
+  const sceneTiltX = isFullscreen ? 0 : effectiveScene.tiltX;
+  const sceneTiltY = isFullscreen ? 0 : effectiveScene.tiltY;
+  const sceneHeight = isFullscreen ? 100 : Math.min(100, effectiveScene.slideHeight * fullscreenHeightBoost);
+  const sceneMaxWidth = isFullscreen ? "100%" : `${effectiveScene.maxWidth}px`;
+  const fullscreenFrameStyle = isFullscreen
+    ? {
+        width: "min(calc((100vh - 66px) * 16 / 9), calc(100vw - 20px))",
+        height: "min(calc(100vh - 66px), calc((100vw - 20px) * 9 / 16))",
+      }
+    : null;
+
+  if (isPrintMode) {
+    return (
+      <div className="print-mode min-h-screen bg-white text-[#0b1f44]">
+        <main className="mx-auto w-full max-w-[1280px] px-4 py-6">
+          {deckSlides.map((slide, slideIndex) => {
+            const maxSteps = Math.max(getBuildSteps(slide) - 1, 0);
+            return (
+              <section key={slide.id} className="print-page mb-6">
+                <div className="aspect-[16/9] w-full overflow-hidden rounded-[28px] border border-[#ccd7e7] bg-white shadow-[0_12px_30px_rgba(15,23,42,0.12)]">
+                  <DeckSlideRenderer slide={slide} index={slideIndex} total={deckSlides.length} buildStep={maxSteps} />
+                </div>
+              </section>
+            );
+          })}
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#e9edf3] text-[#0b1f44]">
@@ -766,6 +829,15 @@ export default function Home() {
             <Button
               variant="outline"
               size="sm"
+              onClick={handleExportPdf}
+              className="border-[#b6c6de] bg-white text-[#102a56] hover:bg-[#eef4ff]"
+              title="Exportar PDF"
+            >
+              <FileDown className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => void toggleFullscreen()}
               className="border-[#b6c6de] bg-white text-[#102a56] hover:bg-[#eef4ff]"
               title={isFullscreen ? "Salir de pantalla completa (F)" : "Pantalla completa (F)"}
@@ -811,7 +883,7 @@ export default function Home() {
         </div>
       </header>
 
-      {isDashboardOpen ? (
+      {isDashboardOpen && !isFullscreen ? (
         <aside
           className={`fixed left-3 z-40 w-[300px] rounded-xl border border-[#bfd0e6] bg-[rgba(248,250,252,0.985)] p-3 shadow-[0_8px_24px_rgba(15,23,42,0.12)] ${
             isFullscreen ? "top-12 h-[calc(100vh-60px)]" : "top-20 h-[calc(100vh-118px)]"
@@ -951,7 +1023,7 @@ export default function Home() {
             ) : null}
           </div>
         </aside>
-      ) : (
+      ) : !isFullscreen ? (
         <div className={`fixed left-3 z-40 ${isFullscreen ? "top-14" : "top-24"}`}>
           <Button
             variant="default"
@@ -963,11 +1035,11 @@ export default function Home() {
             <PanelLeftOpen className="h-4 w-4" />
           </Button>
         </div>
-      )}
+      ) : null}
 
       <main
         className={`relative z-10 h-screen ${
-          isFullscreen ? "px-1.5 pb-1.5 pt-12 md:px-2 md:pt-12 md:pb-2" : "px-4 pb-20 pt-16 md:px-8 md:pb-24 md:pt-20"
+          isFullscreen ? "px-1 pb-1 pt-11 md:px-1.5 md:pt-11 md:pb-1.5" : "px-4 pb-20 pt-16 md:px-8 md:pb-24 md:pt-20"
         } ${
           isDashboardOpen && !isFullscreen ? "md:pl-[320px]" : ""
         } ${
@@ -975,10 +1047,10 @@ export default function Home() {
         }`}
       >
         <div
-          className="mx-auto flex h-full w-full items-center"
+          className="mx-auto flex h-full w-full items-center justify-center"
           style={{
-            maxWidth: isFullscreen ? "100%" : `${effectiveScene.maxWidth}px`,
-            transform: `perspective(1800px) translate(${effectiveScene.offsetX}px, ${effectiveScene.offsetY}px) scale(${effectiveScene.zoom}) rotateX(${effectiveScene.tiltX}deg) rotateY(${effectiveScene.tiltY}deg)`,
+            maxWidth: sceneMaxWidth,
+            transform: `perspective(1800px) translate(${sceneOffsetX}px, ${sceneOffsetY}px) scale(${sceneScale}) rotateX(${sceneTiltX}deg) rotateY(${sceneTiltY}deg)`,
             transformOrigin: "center center",
             transition: "transform 120ms ease-out",
           }}
@@ -988,7 +1060,7 @@ export default function Home() {
               key={current.id}
               className="w-full"
               style={{
-                height: `${effectiveScene.slideHeight}%`,
+                ...(fullscreenFrameStyle ?? { height: `${sceneHeight}%` }),
                 filter: `saturate(${effectiveScene.saturation}) contrast(${effectiveScene.contrast}) brightness(${effectiveScene.brightness})`,
               }}
               initial={{ opacity: 0, x: direction > 0 ? 34 : -34, y: 8, scale: 0.995 }}
@@ -1002,7 +1074,7 @@ export default function Home() {
         </div>
       </main>
 
-      {isEditMode && isPanelCollapsed ? (
+      {isEditMode && isPanelCollapsed && !isFullscreen ? (
         <div className="fixed right-4 top-1/2 z-40 -translate-y-1/2">
           <Button
             variant="default"
@@ -1016,7 +1088,7 @@ export default function Home() {
         </div>
       ) : null}
 
-      {isEditMode && !isPanelCollapsed ? (
+      {isEditMode && !isPanelCollapsed && !isFullscreen ? (
         <aside className="fixed right-4 top-20 z-40 h-[calc(100vh-160px)] w-[408px] rounded-xl border border-[#bfd0e6] bg-[rgba(248,250,252,0.985)] p-3 shadow-[0_8px_24px_rgba(15,23,42,0.12)]">
           <div className="mb-2 flex items-center justify-between gap-2">
             <div>

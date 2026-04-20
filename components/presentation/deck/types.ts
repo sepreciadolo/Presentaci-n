@@ -77,4 +77,5 @@ export type DeckSlide = {
   blocks?: DeckSlideItem[];
   finalCards?: DeckSlideItem[];
   logos?: DeckLogoItem[];
+  mapItems?: DeckSlideItem[];
 };
